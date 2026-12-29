@@ -1,0 +1,9 @@
+body { font: 16px system-ui, sans-serif; margin: 1rem; }
+header { display: flex; gap: 1rem; align-items: center; justify-content: space-between; }
+h1 { font-size: 1.3rem; margin: 0; }
+button, .bouton { font: inherit; padding: .4rem .8rem; border: 1px solid #567; border-radius: .4rem; margin-right: .5rem; cursor: pointer; }
+#fichier { margin-left: .5rem; }
+#resultats { list-style: none; padding: 0; }
+#resultats button { margin: .15rem 0; }
+#vue { width: 100%; height: 85vh; border: 0; display: none; }
+#vue.visible { display: block; }

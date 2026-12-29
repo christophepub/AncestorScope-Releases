@@ -1,0 +1,10 @@
+{
+  "id": "be",
+  "order": 3,
+  "labels": {"fr": "Belgique", "en": "Belgium"},
+  "include": ["int.ww1", "int.ww2"],
+  "events": [
+    {"id": "be.brabant-revolution", "from": 1789, "to": 1790, "labels": {"fr": "Révolution brabançonne", "en": "Brabant Revolution"}, "source": "https://en.wikipedia.org/wiki/Brabant_Revolution", "scope": {"territories": ["belgium"]}},
+    {"id": "be.revolution-1830", "from": 1830, "to": 1831, "labels": {"fr": "Révolution belge", "en": "Belgian Revolution"}, "source": "https://en.wikipedia.org/wiki/Belgian_Revolution", "scope": {"territories": ["belgium"]}}
+  ]
+}

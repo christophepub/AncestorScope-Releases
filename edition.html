@@ -1,0 +1,101 @@
+<style>
+#modifier{display:block;margin:10px 0 0}
+#edition{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:90vh;overflow:auto;z-index:6;box-sizing:border-box;color-scheme:dark}
+#edition h2{font-size:18px;font-weight:400;margin:0 0 6px}#edition fieldset{border:1px solid #6fe3ff55;border-radius:3px;margin:8px 0;padding:4px 10px}
+#edition label{display:block;margin-top:8px}#edition [hidden]{display:none}
+#edition fieldset label{display:inline-flex;align-items:center;gap:5px;margin:2px 14px 2px 0}#edition fieldset input{width:auto;margin:0}
+#edition input[type=text]{box-sizing:border-box;width:100%;background:#04102a;color:#eafcff;border:1px solid #6fe3ff55;border-radius:3px;padding:6px 8px;font:inherit}
+#edition input:disabled{opacity:.55}#edition button{margin-right:6px}
+#ed-diff pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#02040c;border:1px solid #6fe3ff33;border-radius:3px;padding:8px;margin:4px 0 8px;font-size:12px}
+#ed-avis{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:7;max-width:80vw;color:#ffab2e}#ed-avis[hidden]{display:none}
+#ed-source{color:#ffab2e}
+#ed-diff .plus{color:#7ee2a0}#ed-diff .moins{color:#ff8ba7}#ed-message{color:#ffab2e}
+</style>
+<div class="box" id="ed-avis" role="alert" data-i18n="edit_notebook_unreadable" hidden></div>
+<div class="box" id="edition" role="dialog" aria-labelledby="ed-titre">
+ <h2 id="ed-titre" data-i18n="edit_title"></h2>
+ <div class="d" id="ed-identite"></div>
+ <div id="ed-source"></div>
+ <label id="ed-choix" hidden><span data-i18n="edit_position"></span> <select id="ed-sosa"></select></label>
+ <form id="ed-form" autocomplete="off">
+  <fieldset><legend data-i18n="field_status"></legend>
+   <label><input type="checkbox" data-statut="priority"> <span data-i18n="state_priority"></span></label>
+   <label><input type="checkbox" data-statut="check"> <span data-i18n="state_check"></span></label>
+   <label><input type="checkbox" data-statut="waiting"> <span data-i18n="state_waiting"></span></label>
+   <label><input type="checkbox" data-statut="resolved"> <span data-i18n="state_resolved"></span></label>
+   <label><input type="checkbox" data-statut="deadend"> <span data-i18n="state_deadend"></span></label>
+  </fieldset>
+  <label><span data-i18n="field_objective"></span><input type="text" data-champ="objective"></label>
+  <label><span data-i18n="field_evidence"></span><input type="text" data-champ="evidence"></label>
+  <label><span data-i18n="field_question"></span><input type="text" data-champ="question"></label>
+  <label><span data-i18n="field_next_action"></span><input type="text" data-champ="next_action"></label>
+  <label><span data-i18n="field_checked"></span><input type="text" data-champ="checked" data-i18n-ph="edit_date_format"></label>
+  <button type="button" id="ed-aujourdhui" data-i18n="edit_today"></button>
+ </form>
+ <div id="ed-diff"></div>
+ <div id="ed-message" role="status"></div>
+ <div>
+  <button type="button" id="ed-apercu" data-i18n="edit_preview"></button>
+  <button type="button" id="ed-confirmer" data-i18n="edit_confirm" hidden></button>
+  <button type="button" id="ed-defaire" data-i18n="edit_undo" hidden></button>
+  <button type="button" id="ed-recharger" data-i18n="edit_reload" hidden></button>
+  <button type="button" id="ed-fermer" data-i18n="edit_close"></button>
+  <button type="button" id="ed-arreter" data-i18n="edit_stop"></button>
+ </div>
+</div>
+<script>
+(()=>{
+const CSRF="__CSRF__",ARBRE="__ARBRE__";
+let carnet="__CARNET__";
+const suivreCarnet=v=>{carnet=v;$("ed-avis").hidden=carnet!=="illisible"};
+let cible=null,etat=null,message=null,diffs=null,annulable=false,choisi=0;
+const champs=[...document.querySelectorAll("#edition [data-champ]")],cases=[...document.querySelectorAll("#edition [data-statut]")];
+const saisie=()=>({statuts:cases.filter(c=>c.checked).map(c=>c.dataset.statut),champs:Object.fromEntries(champs.filter(c=>!c.disabled).map(c=>[c.dataset.champ,c.value]))});
+const demande=()=>({arbre:ARBRE,centre:cible.centre,personne:cible.personne,sosa:choisi,...saisie(),empreinte:etat&&etat.empreinte});
+const modifie=()=>!!etat&&(cases.some(c=>c.checked!==etat.statuts.includes(c.dataset.statut))||champs.some(c=>!c.disabled&&c.value.trim()!==(etat.champs[c.dataset.champ]||"")));
+async function appel(action,corps={}){
+ let r;try{r=await fetch("/api/"+action,{method:"POST",headers:{"Content-Type":"application/json","X-AncestorScope":CSRF},body:JSON.stringify(corps)})}catch{throw"deconnecte"}
+ const j=await r.json().catch(()=>({erreur:"interdit"}));if(!r.ok)throw j.erreur;return j}
+const texteErreur=code=>ui("edit_error_"+code)?t("edit_error_"+code):t("edit_error_interdit");
+function rendu(){
+ $("ed-source").textContent=carnet?t("edit_notebook_"+(carnet==="actif"?"active":"unreadable")):"";
+ if(!cible)return;
+ $("ed-identite").textContent=t("edit_identity",{number:choisi,name:nomDe(N[cible.personne]),centre:cible.nom})+(etat?" · "+[etat.arbre,...etat.fichiers].join(" · "):"");
+ $("ed-message").textContent=[message&&(message.cle?t(message.cle,message.valeurs):texteErreur(message.code)),etat&&etat.bloques.length&&t("edit_blocked",{list:etat.bloques.map(c=>t("field_"+c)).join(", ")})].filter(Boolean).join(" ");
+ $("ed-diff").innerHTML=(diffs||[]).map(d=>`<div class="d">${esc(d.fichier)}</div><pre>${d.lignes.slice(2).map(l=>`<span class="${l[0]==="+"?"plus":l[0]==="-"?"moins":""}">${esc(l)}</span>`).join("\n")}</pre>`).join("");
+ $("ed-confirmer").hidden=!(diffs&&diffs.length);$("ed-defaire").hidden=!annulable;}
+const dire=(cle,valeurs)=>{message={cle,valeurs};rendu()},echec=code=>{message={code};diffs=null;$("ed-recharger").hidden=!["conflit","absent","personne"].includes(code);rendu()};
+function remplir(){for(const c of cases)c.checked=etat.statuts.includes(c.dataset.statut);
+ for(const c of champs){c.value=etat.champs[c.dataset.champ]||"";c.disabled=etat.bloques.includes(c.dataset.champ)}}
+async function charger(){etat=null;diffs=null;message=null;$("ed-recharger").hidden=true;$("ed-form").hidden=true;$("ed-apercu").hidden=true;rendu();
+ try{etat=await appel("lire",{arbre:ARBRE,centre:cible.centre,personne:cible.personne,sosa:choisi})}catch(code){return echec(code)}
+ suivreCarnet(etat.carnet);
+ $("ed-form").hidden=false;$("ed-apercu").hidden=false;remplir();rendu()}
+function ouvrir(c){cible=c;choisi=c.positions[0];annulable=false;
+ $("ed-choix").hidden=c.positions.length<2;$("ed-sosa").innerHTML=c.positions.map(n=>`<option value="${n}">S${n}</option>`).join("");
+ $("edition").style.display="block";charger();$("ed-fermer").focus()}
+function fermer(){if(modifie()&&!confirm(t("edit_discard")))return;cible=null;etat=null;$("edition").style.display="none"}
+apresFiche=(s,d)=>{const c=notesDe(s);if(!c)return;const b=document.createElement("button");b.type="button";b.id="modifier";b.textContent=t("edit_open");b.onclick=()=>ouvrir(c);d.append(b)};
+$("ed-sosa").onchange=e=>{if(modifie()&&!confirm(t("edit_discard")))return e.target.value=choisi;choisi=+e.target.value;charger()};
+// Toute nouvelle saisie invalide l'aperçu : on confirme exactement ce qui a été montré.
+$("ed-form").oninput=()=>{diffs=null;message=null;rendu()};
+$("ed-form").onsubmit=e=>{e.preventDefault();$("ed-apercu").click()};
+$("ed-aujourdhui").onclick=()=>{const d=new Date(),c=champs.find(v=>v.dataset.champ==="checked");if(c.disabled)return;
+ c.value=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,"0")).join("-");$("ed-form").oninput()};
+$("ed-apercu").onclick=async()=>{message=null;try{diffs=(await appel("apercu",demande())).diffs}catch(code){return echec(code)}
+ diffs.length?dire("edit_review"):dire("edit_error_rien")};
+$("ed-confirmer").onclick=async()=>{const b=$("ed-confirmer");b.disabled=true;
+ try{const r=await appel("enregistrer",demande());annulable=true;if(r.centres){majStatuts(r.centres);if(sel)fiche(sel)}
+  const sauvegardes=r.sauvegardes.join(", ");await charger();suivreCarnet(r.carnet);dire(!r.centres?"edit_saved_stale":r.carnet?"edit_saved_notebook":"edit_saved",{list:sauvegardes})}
+ catch(code){echec(code)}finally{b.disabled=false}};
+$("ed-defaire").onclick=async()=>{try{const r=await appel("annuler");annulable=false;if(r.centres){majStatuts(r.centres);if(sel)fiche(sel)}await charger();suivreCarnet(r.carnet);dire(r.carnet?"edit_undone_notebook":"edit_undone")}catch(code){echec(code)}};
+$("ed-recharger").onclick=()=>charger();
+$("ed-fermer").onclick=fermer;
+$("ed-arreter").onclick=async()=>{if(modifie()&&!confirm(t("edit_discard")))return;try{await appel("arreter")}catch(code){return echec(code)}
+ etat=null;diffs=null;annulable=false;$("ed-form").hidden=true;$("ed-apercu").hidden=true;apresFiche=()=>{};if(sel)fiche(sel);dire("edit_stopped")};
+addEventListener("beforeunload",e=>{if(modifie()){e.preventDefault();e.returnValue=""}});
+RENDUS.push(rendu);
+suivreCarnet(carnet);
+traduire();
+})();
+</script>

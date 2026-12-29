@@ -1,0 +1,129 @@
+<div class="box" id="atelier"><b data-a="title"></b>
+<div class="d" id="a-etat" role="status"></div>
+<a class="a-bouton" id="a-export" href="/export.ged" download data-a="export"></a>
+<a class="a-bouton" id="a-export-masque" href="/export.ged?masquer=1" download data-a="export_hidden"></a>
+<label class="a-bouton"><span data-a="update"></span><input type="file" id="a-fichier" accept=".ged,.GED" hidden></label>
+<button id="a-annuler" data-a="undo" hidden></button></div>
+<div class="box" id="a-dialogue" role="dialog" aria-modal="true" hidden></div>
+<style>
+#atelier{left:12px;bottom:12px;width:310px;z-index:5}.a-bouton{display:inline-block;border:1px solid #6fe3ff;border-radius:3px;padding:3px 9px;margin:6px 4px 0 0}
+#a-dialogue{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);max-height:90vh;overflow:auto;z-index:9;box-sizing:border-box;box-shadow:0 0 40px #000}
+#a-dialogue[hidden]{display:none}#a-dialogue label{display:block;margin-top:7px}
+#a-dialogue input:not([type=checkbox]),#a-dialogue select,#a-dialogue textarea{box-sizing:border-box;width:100%;background:#04102a;color:#eafcff;border:1px solid #6fe3ff88;border-radius:3px;padding:5px 8px;font:inherit}
+#a-message{color:#ffab2e;white-space:pre-line}
+</style>
+<script>
+(()=>{
+const TEXTES=__TEXTES__,CSRF="__CSRF__",REVISION="__REVISION__";
+const a=(k,v={})=>(TEXTES[LANG]?.[k]??TEXTES[REF][k]??k).replace(/\{(\w+)\}/g,(m,c)=>c in v?v[c]:m);
+const CHAMPS=["given","surname","sex","birth_date","birth_place","death_date","death_place"];
+const dialogue=$("a-dialogue");let brouillon=false,etat=null;
+async function appel(action,corps={}){const r=await fetch("/api/"+action,{method:"POST",headers:{"Content-Type":"application/json","X-AncestorScope":CSRF},body:JSON.stringify({revision:REVISION,...corps})});
+ const j=await r.json();if(!r.ok){const e=new Error(j.message);e.code=j.erreur;throw e}return j}
+const dire=m=>{const z=$("a-message");if(z)z.textContent=m};
+function fermer(){brouillon=false;dialogue.hidden=true;dialogue.innerHTML=""}
+function ouvrir(titre,corps,boutons){dialogue.innerHTML=`<b>${esc(titre)}</b>${corps}<p id="a-message" role="alert"></p>${boutons}<button data-fermer>${esc(a("cancel"))}</button>`;dialogue.hidden=false;
+ dialogue.querySelector("[data-fermer]").onclick=fermer;dialogue.querySelector("input,select,button")?.focus()}
+function recharger(){brouillon=false;sessionStorage.setItem("ancestorscope-case",sel);sessionStorage.setItem("ancestorscope-adoptives",JSON.stringify([...BASCULE]));location.reload()}
+addEventListener("beforeunload",e=>{if(brouillon)e.preventDefault()});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!dialogue.hidden)fermer()});
+const champ=(c,v="")=>c==="sex"?`<label>${esc(a(c))}<select data-c="sex">${["","M","F"].map(o=>`<option value="${o}"${o===v?" selected":""}>${esc(a("sex_"+(o||"none")))}</option>`).join("")}</select></label>`
+ :`<label>${esc(a(c))}<input data-c="${c}" value="${esc(v)}" autocomplete="off"${c.endsWith("date")?` placeholder="${esc(a("date_hint"))}"`:""}></label>`;
+const saisie=()=>Object.fromEntries([...dialogue.querySelectorAll("[data-c]")].map(e=>[e.dataset.c,e.value]));
+// Aperçu puis confirmation : toute nouvelle saisie exige un nouvel aperçu.
+function parcours(demande){const voir=dialogue.querySelector("[data-voir]"),ok=dialogue.querySelector("[data-ok]");
+ dialogue.oninput=()=>{brouillon=true;ok.hidden=true;dire("")};
+ voir.onclick=async()=>{try{const r=await appel("apercu",demande());const l=r.lien;
+   dire(l?.justification!==undefined?a("justify_preview",{reason:l.justification}):l?.qualification!==undefined?a("qualify_preview",{role:a(l.role),child:l.enfant,value:[l.qualification&&a("nature_"+l.qualification),l.certitude&&a("certainty_"+l.certitude)].filter(Boolean).join(" · ")}):l?.citation?a(l.citation==="citer"?"cite_preview":"uncite_preview",{title:l.titre,name:l.enfant}):l?.attestation?a(l.attestation==="attester"?"attest_preview":"retract_preview",{role:a(l.role),child:l.enfant}):l?(l.conflit?a("attest_conflict")+"\n":"")+a("link_preview",{new:l.nouveau,role:a(l.role),child:l.enfant})+(l.nature?" ("+a("nature_"+l.nature)+")":"")+(l.fratrie.length?"\n"+a("siblings",{names:l.fratrie.join(", ")}):"")
+     :r.lignes.map(x=>`${a(x.champ)} : ${x.avant||"—"} → ${x.apres||"—"}`).join("\n"));ok.hidden=false}catch(e){dire(e.message)}};
+ ok.onclick=async()=>{ok.disabled=true;try{await appel("enregistrer",demande());recharger()}catch(e){dire(e.message);ok.disabled=false}}}
+const boutons=()=>`<button data-voir>${esc(a("preview"))}</button><button data-ok hidden>${esc(a("save"))}</button>`;
+const zone=(c,l)=>`<label>${esc(a(l))}<textarea data-s="${c}" rows="3" maxlength="4000"></textarea></label>`;
+const ligne=(c,l,attributs="")=>`<label>${esc(a(l))}<input data-s="${c}" autocomplete="off" maxlength="200"${attributs}></label>`;
+const enBase64=octets=>{let s="";for(let i=0;i<octets.length;i+=32768)s+=String.fromCharCode(...octets.subarray(i,i+32768));return btoa(s)};
+async function citer(rang){try{const p=await appel("personne",{personne:rang});
+ const cible=c=>a("fact_"+c.kind)+(c.autre===undefined?"":" · "+nomDe(N[c.autre]))+(c.adoptive?" · "+a("nature_adopted"):"");
+ ouvrir(a("cite_title",{name:nomDe(N[rang])}),`<label>${esc(a("target"))}<select data-cible>${p.cibles.map((c,i)=>`<option value="${i}">${esc(cible(c))}</option>`).join("")}</select></label>
+ <label${p.sources.length?"":" hidden"}>${esc(a("source_existing"))}<select data-reprise><option value="">${esc(a("source_new"))}</option>${p.sources.map((x,i)=>`<option value="${i}">${esc([x.title,x.repository,x.call].filter(Boolean).join(" · "))}</option>`).join("")}</select></label>
+ <div data-source>${["title","author","repository","call"].map(c=>ligne(c,"source_"+c)).join("")}</div>${ligne("page","source_page")}${ligne("says_date","says_date",` placeholder="${esc(a("date_hint"))}"`)}${ligne("says_place","says_place")}${zone("transcription","source_transcription")}${zone("analysis","source_analysis")}
+ <label>${esc(a("source_quality"))}<select data-s="quality">${["","0","1","2","3"].map(q=>`<option value="${q}">${esc(a("quality_"+(q||"none")))}</option>`).join("")}</select></label>
+ <label>${esc(a("piece"))}<input type="file" data-piece accept=".jpg,.jpeg,.png,.gif,.webp,.tif,.tiff,.pdf,.txt"></label><label>${esc(a("link"))}<input data-lien type="url" maxlength="500" autocomplete="off"></label>`,boutons());
+ const q=s=>dialogue.querySelector(s);let piece=null;
+ q("[data-reprise]").onchange=e=>{q("[data-source]").hidden=!!e.target.value};
+ q("[data-piece]").onchange=async e=>{const f=e.target.files[0];piece=null;if(!f)return;if(f.size>20e6){dire(a("piece_too_big"));e.target.value="";return}
+  piece={nom:f.name,donnees:enBase64(new Uint8Array(await f.arrayBuffer()))}};
+ parcours(()=>{const c=p.cibles[+q("[data-cible]").value],citation=Object.fromEntries([...dialogue.querySelectorAll("[data-s]")].map(e=>[e.dataset.s,e.value])),r=q("[data-reprise]").value;
+  if(r)Object.assign(citation,p.sources[+r]);
+  return{action:"citer",personne:rang,cible:c.kind,autre:c.autre,adoptive:c.adoptive,citation,lien:q("[data-lien]").value,piece}})}
+ catch(e){ouvrir(a("title"),"","");dire(e.message)}}
+async function modifier(rang){try{const p=await appel("personne",{personne:rang});
+  ouvrir(a("edit_title",{name:nomDe(N[rang])}),CHAMPS.map(c=>champ(c,p.champs[c])).join(""),boutons());
+  const initial=p.champs;
+  parcours(()=>({action:"modifier",personne:rang,champs:Object.fromEntries(Object.entries(saisie()).filter(([c,v])=>v!==initial[c]))}))}
+ catch(e){ouvrir(a("title"),"","");dire(e.message)}}
+// Deux filiations seulement : biologique ou adoptive.
+const choixNature=adoptive=>`<label>${esc(a("nature"))}<select data-nature><option value="birth"${adoptive?"":" selected"}>${esc(a("nature_birth"))}</option><option value="adopted"${adoptive?" selected":""}>${esc(a("nature_adopted"))}</option></select></label>`;
+function ajouter(rang,role,adoptive){const enfant=nomDe(N[rang]);
+ const gens=N.map((n,i)=>[i,n]).filter(([i,n])=>!n.m&&i!==rang&&(role==="father"?!n.x:n.x));
+ ouvrir(a("add_"+role+"_title",{name:enfant}),choixNature(adoptive)+`<label>${esc(a("existing"))}<select data-parent><option value="">${esc(a("new_person"))}</option>${gens.map(([i,n])=>`<option value="${i}">${esc(nomDe(n)+" "+(n.y||""))}</option>`).join("")}</select></label><div data-nouveau>${CHAMPS.filter(c=>c!=="sex").map(c=>champ(c)).join("")}
+  <label><input type="checkbox" data-o="vivant"> ${esc(a("is_living"))}</label><label><input type="checkbox" data-o="distinct"> ${esc(a("is_namesake"))}</label></div><label><input type="checkbox" data-inconnu> ${esc(a("is_unknown"))}</label><label data-preuve hidden>${esc(a("proof"))}<input data-acte maxlength="200" autocomplete="off"></label>`,boutons());
+ const choix=dialogue.querySelector("[data-parent]"),inconnu=dialogue.querySelector("[data-inconnu]"),q=s=>dialogue.querySelector(s);
+ const nature=q("[data-nature]");
+ const montrer=()=>{inconnu.parentElement.hidden=nature.value==="adopted";if(nature.value==="adopted")inconnu.checked=false;choix.parentElement.hidden=inconnu.checked;q("[data-nouveau]").hidden=inconnu.checked||!!choix.value;q("[data-preuve]").hidden=!inconnu.checked};
+ choix.onchange=inconnu.onchange=nature.onchange=montrer;montrer();
+ parcours(()=>inconnu.checked?{action:"attester",personne:rang,role,acte:q("[data-acte]").value}:choix.value?{action:"relier",personne:rang,role,parent:+choix.value,nature:nature.value}
+  :{action:"ajouter",personne:rang,role,nature:nature.value,champs:saisie(),...Object.fromEntries([...dialogue.querySelectorAll("[data-o]")].map(e=>[e.dataset.o,e.checked]))})}
+async function preciser(rang,role,adoptive){try{const p=await appel("personne",{personne:rang});
+ const l=p.liens.find(l=>l.role===role&&l.adoptive===adoptive),option=(v,c,texte)=>`<option value="${v}"${v===c?" selected":""}>${esc(texte)}</option>`;
+ const passe=p.historique.filter(h=>h.role===role&&h.parent===l.autre).map(h=>`<div class="d">${esc([h.date.slice(0,10),h.nature&&a("nature_"+h.nature),h.status&&a("certainty_"+h.status)].filter(Boolean).join(" · "))}</div>`).join("");
+ ouvrir(a("qualify_"+role,{name:nomDe(N[rang])}),`<label>${esc(a("nature"))}<select data-s="nature">${(l.nature?[]:[option("","",a("certainty_unknown"))]).concat(["birth","adopted"].map(v=>option(v,l.nature,a("nature_"+v)))).join("")}</select></label>
+  <label>${esc(a("certainty"))}<select data-s="certitude">${["unknown","proven","challenged","disproven"].map(v=>option(v,l.certitude||"unknown",a("certainty_"+v))).join("")}</select></label>${passe?`<p>${esc(a("history"))}</p>${passe}`:""}`,boutons());
+ const q=k=>dialogue.querySelector(`[data-s="${k}"]`);
+ parcours(()=>({action:"qualifier",personne:rang,role,adoptive,nature:q("nature").value,certitude:q("certitude").value}))}
+ catch(e){ouvrir(a("title"),"","");dire(e.message)}}
+const base=fiche;
+fiche=function(s){base(s);if(!s)return;const rang=CASE.get(s),n=N[rang];if(n.m)return;const d=$("card"),v=vueDe(rang),sexes=v.par.map(i=>N[i].x);
+ const adoptive=BASCULE.has(rang)||!!n.fa,adoptifs=((n.fa?n:n.ad)?.par||[]).map(i=>N[i].x);
+ const b=(texte,f)=>{const e=document.createElement("button");e.textContent=texte;e.onclick=f;d.append(e," ")};
+ b(a("edit"),()=>modifier(rang));
+ if(!sexes.includes(0))b(a("add_father"),()=>ajouter(rang,"father",adoptive));if(!sexes.includes(1))b(a("add_mother"),()=>ajouter(rang,"mother",adoptive));b(a("cite"),()=>citer(rang));
+ for(const [x,role] of [[0,"father"],["1","mother"]]){if(sexes.includes(+x))b(a("qualify_button_"+role),()=>preciser(rang,role,adoptive));
+  if(!adoptive&&!adoptifs.includes(+x))b(a("add_adoptive_"+role),()=>ajouter(rang,role,true))}
+ for(const f of n.pv||[])for(const c of f.citations)if(c.id)b(a("uncite",{title:c.title}),()=>{ouvrir(a("uncite",{title:c.title}),"",boutons());parcours(()=>({action:"retirer_citation",personne:rang,citation:c.id}))});
+ for(const [bit,role] of [["1","father"],["2","mother"]])if(!adoptive&&v.pr?.[bit]!==undefined)b(a("retract_"+role),()=>{ouvrir(a("retract_"+role),"",boutons());parcours(()=>({action:"retirer",personne:rang,role}))})};
+// Justifier un constat de cohérence : il reste affiché, avec son explication (coherence.js).
+window.JUSTIFIER=c=>{ouvrir(a("justify_title"),`<label>${esc(a("reason"))}<textarea data-motif rows="3" maxlength="1000"></textarea></label>`,boutons());
+ parcours(()=>({action:"justifier",personne:c.p[0],constat:c.k,motif:dialogue.querySelector("[data-motif]").value}))};
+// Mise à jour depuis un nouvel export : bilan, décisions, puis application.
+let nouveau="";const decisions={meme:{},distinct:[],choisir:{}};
+const demandeMaj=()=>({fichier:nouveau,...decisions});
+function bilan(b){const liste=(k,l)=>l.length?`<details><summary>${esc(a(k,{n:l.length}))}</summary>${l.slice(0,200).map(x=>`<div class="d">${esc(x)}</div>`).join("")}</details>`:`<div class="d">${esc(a(k,{n:0}))}</div>`;
+ const question=u=>{const lien=/\.(father|mother)$/.test(u.cle);return `<label>${esc(a(lien?"which_parent":"which_person",{name:u.nom}))}<select data-u="${esc(u.cle)}"><option value="">—</option>${lien?`<option value="local">${esc(u.candidats[0].ref)}</option><option value="imported">${esc(u.candidats[1].ref)}</option>`:u.candidats.map(c=>`<option value="${esc(c.ref)}">${esc(c.nom)}</option>`).join("")+`<option value="distinct">${esc(a("distinct"))}</option>`}</select></label>`};
+ const conflit=c=>`<label>${esc(a("conflict",{name:c[1],field:a(c[2]),original:c[3]||"—",local:c[4]||"—",incoming:c[5]||"—"}))}<select data-k="${esc(c[0]+"."+c[2])}"><option value="">${esc(a("later"))}</option><option value="local">${esc(a("keep_local",{value:c[4]||"—"}))}</option><option value="imported">${esc(a("take_imported",{value:c[5]||"—"}))}</option></select></label>`;
+ ouvrir(a("update_title"),liste("new",b.new)+liste("changed",b.changed.map(c=>`${c[0]} · ${a(c[1])} : ${c[2]||"—"} → ${c[3]||"—"}`))+liste("parents",b.parents)+liste("absent",b.absent)+liste("merged",b.merged.map(m=>m[1]))+b.undecided.map(question).join("")+b.conflicts.map(conflit).join(""),
+  `<button data-ok>${esc(a("apply"))}</button>`);
+ brouillon=true;
+ dialogue.querySelectorAll("select").forEach(e=>e.onchange=async()=>{const u=e.dataset.u,k=e.dataset.k,v=e.value;if(!v)return;
+  if(k)decisions.choisir[k]=v;else if(/\.(father|mother)$/.test(u))decisions.choisir[u]=v;else if(v==="distinct")decisions.distinct.push(u);else decisions.meme[u]=v;
+  // Les conflits se choisissent sur place ; une identité confirmée change le bilan.
+  if(u)try{bilan(await appel("maj_apercu",demandeMaj()))}catch(err){dire(err.message)}});
+ dialogue.querySelector("[data-ok]").onclick=async()=>{try{await appel("maj_appliquer",demandeMaj());recharger()}catch(e){dire(e.message)}}}
+$("a-fichier").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const octets=new Uint8Array(await f.arrayBuffer());
+ nouveau=enBase64(octets);Object.assign(decisions,{meme:{},distinct:[],choisir:{}});
+ try{bilan(await appel("maj_apercu",demandeMaj()))}catch(err){ouvrir(a("update_title"),"","");dire(err.message)}};
+// Un export réduit annonce ses pertes avant d'être produit.
+$("a-export-masque").onclick=e=>{e.preventDefault();ouvrir(a("export_hidden"),`<p>${esc(a("loss",{vivants:etat?.vivants??"?"}))}</p>`,`<a class="a-bouton" data-oui href="/export.ged?masquer=1" download>${esc(a("export_confirm"))}</a> `);
+ dialogue.querySelector("[data-oui]").onclick=()=>setTimeout(fermer)};
+$("a-annuler").onclick=async()=>{try{await appel("annuler");recharger()}catch(e){$("a-etat").textContent=e.message}};
+function rendu(){for(const e of document.querySelectorAll("[data-a]"))e.textContent=a(e.dataset.a);
+ if(etat){$("a-etat").textContent=a("status",etat)+(etat.conflits?" "+a("open_conflicts",etat):"")+(etat.attente?" "+a("pending",etat):"");
+  $("a-annuler").hidden=!etat.annulable;$("a-export").hidden=etat.masque}
+ // La fiche s'arrête au-dessus de ce panneau, dont la hauteur dépend du texte.
+ $("card").style.maxHeight=`calc(100vh - ${$("atelier").offsetHeight+56}px)`}
+RENDUS.push(rendu);rendu();addEventListener("resize",rendu);
+appel("etat").then(e=>{etat=e;rendu()},e=>$("a-etat").textContent=e.message);
+const avant=+sessionStorage.getItem("ancestorscope-case");sessionStorage.removeItem("ancestorscope-case");
+for(const i of JSON.parse(sessionStorage.getItem("ancestorscope-adoptives")||"[]"))if(N[i]?.ad)basculer(i);sessionStorage.removeItem("ancestorscope-adoptives");
+if(avant&&CASE.has(avant))fiche(avant);else if(sel)fiche(sel);
+})();
+</script>

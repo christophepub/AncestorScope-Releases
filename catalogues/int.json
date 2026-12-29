@@ -1,0 +1,13 @@
+{
+  "id": "int",
+  "order": 99,
+  "labels": {"fr": "International", "en": "International"},
+  "include": [],
+  "events": [
+    {"id": "int.year-without-summer", "from": 1816, "to": 1816, "labels": {"fr": "Année sans été", "en": "Year Without a Summer"}, "source": "https://en.wikipedia.org/wiki/Year_Without_a_Summer", "scope": {"all": true}},
+    {"id": "int.ww1", "from": 1914, "to": 1918, "labels": {"fr": "Guerre 14-18", "en": "First World War"}, "source": "https://en.wikipedia.org/wiki/World_War_I", "scope": {"all": true}},
+    {"id": "int.flu-1918", "from": 1918, "to": 1920, "labels": {"fr": "Grippe de 1918", "en": "1918 influenza pandemic"}, "source": "https://en.wikipedia.org/wiki/Spanish_flu", "scope": {"all": true}},
+    {"id": "int.great-depression", "from": 1929, "to": 1939, "labels": {"fr": "Grande Dépression", "en": "Great Depression"}, "source": "https://en.wikipedia.org/wiki/Great_Depression", "scope": {"all": true}},
+    {"id": "int.ww2", "from": 1939, "to": 1945, "labels": {"fr": "Guerre 39-45", "en": "Second World War"}, "source": "https://en.wikipedia.org/wiki/World_War_II", "scope": {"all": true}}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "fr",
+  "order": 1,
+  "labels": {"fr": "France", "en": "France"},
+  "include": ["int.ww1", "int.ww2"],
+  "events": [
+    {"id": "fr.wars-of-religion", "from": 1562, "to": 1598, "labels": {"fr": "Guerres de Religion", "en": "French Wars of Religion"}, "source": "https://en.wikipedia.org/wiki/French_Wars_of_Religion", "scope": {"states": ["FR"]}},
+    {"id": "fr.louis-xiv", "from": 1643, "to": 1715, "labels": {"fr": "Règne de Louis XIV", "en": "Reign of Louis XIV"}, "source": "https://en.wikipedia.org/wiki/Louis_XIV", "scope": {"states": ["FR"]}},
+    {"id": "fr.great-frost-1709", "from": 1709, "to": 1709, "labels": {"fr": "Grand Hiver de 1709", "en": "Great Frost of 1709"}, "source": "https://en.wikipedia.org/wiki/Great_Frost_of_1709", "scope": {"states": ["FR"]}},
+    {"id": "fr.revolution", "from": 1789, "to": 1799, "labels": {"fr": "Révolution française", "en": "French Revolution"}, "source": "https://en.wikipedia.org/wiki/French_Revolution", "scope": {"states": ["FR"]}},
+    {"id": "fr.first-empire", "from": 1804, "to": 1815, "labels": {"fr": "Premier Empire", "en": "First French Empire"}, "source": "https://en.wikipedia.org/wiki/First_French_Empire", "scope": {"states": ["FR"]}},
+    {"id": "fr.revolution-1848", "from": 1848, "to": 1848, "labels": {"fr": "Révolution de 1848", "en": "French Revolution of 1848"}, "source": "https://en.wikipedia.org/wiki/French_Revolution_of_1848", "scope": {"states": ["FR"]}},
+    {"id": "fr.war-1870", "from": 1870, "to": 1871, "labels": {"fr": "Guerre de 1870", "en": "Franco-Prussian War"}, "source": "https://en.wikipedia.org/wiki/Franco-Prussian_War", "scope": {"states": ["FR"]}},
+    {"id": "fr.separation-1905", "from": 1905, "to": 1905, "labels": {"fr": "Séparation des Églises et de l'État", "en": "Separation of Church and State"}, "source": "https://en.wikipedia.org/wiki/1905_French_law_on_the_Separation_of_the_Churches_and_the_State", "scope": {"states": ["FR"]}}
+  ]
+}

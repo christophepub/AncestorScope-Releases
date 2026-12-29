@@ -1,0 +1,100 @@
+{
+  "format": "ancestorscope.notebook",
+  "schema_version": 1,
+  "notebook_id": "00000000-0000-4000-8000-000000000001",
+  "revision": 1,
+  "exported_at": "2027-01-15T12:00:00+00:00",
+  "trees": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "people": [
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "xref": "@I1@",
+          "gedcom_sha256": "a9430482642c945e5ff4f933e288a76b317aa0d74348b93ba0e638239afbf635",
+          "gedcom_ids": [],
+          "clues": {
+            "name": "François Exemple",
+            "sex": "M",
+            "birth_date": "5 MAR 1975",
+            "birth_place": "Lille, Nord, Hauts-de-France, France",
+            "death_date": "",
+            "father_name": "Jean Exemple",
+            "mother_name": "Françoise Garnier"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "xref": "@I4@",
+          "gedcom_sha256": "a9430482642c945e5ff4f933e288a76b317aa0d74348b93ba0e638239afbf635",
+          "gedcom_ids": [],
+          "clues": {
+            "name": "Joseph Exemple",
+            "sex": "M",
+            "birth_date": "3 MAR 1878",
+            "birth_place": "Évreux, Eure, Normandie, France",
+            "death_date": "1918",
+            "father_name": "Jean Exemple",
+            "mother_name": "Rose Masson"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "xref": "@I64@",
+          "gedcom_sha256": "a9430482642c945e5ff4f933e288a76b317aa0d74348b93ba0e638239afbf635",
+          "gedcom_ids": [],
+          "clues": {
+            "name": "Marguerite Martin",
+            "sex": "F",
+            "birth_date": "17 MAR 1915",
+            "birth_place": "Reims, Marne, Grand Est, France",
+            "death_date": "1968",
+            "father_name": "Pierre Martin",
+            "mother_name": "Marie Fontaine"
+          }
+        }
+      ],
+      "centres": [
+        "00000000-0000-4000-8000-000000000003"
+      ]
+    }
+  ],
+  "investigations": [
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "tree": "00000000-0000-4000-8000-000000000002",
+      "centre": "00000000-0000-4000-8000-000000000003",
+      "person": "00000000-0000-4000-8000-000000000005",
+      "path": "000",
+      "statuses": [
+        "priority"
+      ],
+      "reasons": [
+        "Parents à trouver (exemple)"
+      ],
+      "fields": {
+        "objective": "Trouver ses parents",
+        "evidence": "Acte de mariage fictif",
+        "question": "Deux lieux de naissance possibles",
+        "next_action": "Consulter les tables décennales",
+        "checked": "2027-01-15"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "tree": "00000000-0000-4000-8000-000000000002",
+      "centre": "00000000-0000-4000-8000-000000000003",
+      "person": "00000000-0000-4000-8000-000000000007",
+      "path": "01",
+      "statuses": [
+        "check"
+      ],
+      "reasons": [
+        "Dates contradictoires (exemple)"
+      ],
+      "fields": {
+        "question": "Quelle date de naissance retenir ?"
+      }
+    }
+  ]
+}

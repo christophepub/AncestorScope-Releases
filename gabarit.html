@@ -1,0 +1,707 @@
+<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><title>Mon disque généalogique</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;overflow:hidden;background:#101820;color:#F3F4F6;font:14px -apple-system,sans-serif}
+canvas{display:block;touch-action:none;cursor:grab}
+.box{position:fixed;background:#1a232ff0;border:1px solid #3a4554;border-radius:10px;padding:10px 12px}
+#side{position:fixed;right:18px;top:18px;width:300px}#side h1{font-size:24px;line-height:1.3;margin:0 0 14px}#top{position:static}#card{left:12px;top:12px;width:310px;max-height:88vh;overflow:auto;display:none}#tip{display:none;width:280px;pointer-events:none}.box p{margin:8px 0}
+button{font:inherit;background:#29313D;color:#F3F4F6;border:1px solid #4a5568;border-radius:6px;padding:4px 10px;margin-top:6px}
+input{width:100%}.d{color:#a5adba}a{color:#7cc4ff;cursor:pointer;display:block;padding:2px 0}
+.pv{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}.pv-c{color:#ffab2e}.pv-s{border-left:2px solid #6fe3ff55;padding-left:6px;margin-top:5px}
+.pv-cote{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+</style><style>
+body{background:#02040c;color:#a9bdce;font-family:'Avenir Next',-apple-system,sans-serif}
+#c{position:relative;z-index:1}#etoiles{position:fixed;left:0;top:0;z-index:0}
+#side{z-index:3}#side h1{font-weight:200;letter-spacing:4px;text-transform:uppercase;font-size:23px;color:#a9bdce}
+.box{background:#04102aee;border:1px solid #6fe3ff55;border-radius:4px}#card,#tip{z-index:4}
+button{background:transparent;border:1px solid #6fe3ff;color:#6fe3ff;border-radius:3px}input{accent-color:#6fe3ff}a{color:#6fe3ff}.d{color:#8fb4cc}
+.filtre{display:flex;align-items:center;gap:8px;padding:2px 0;cursor:pointer}
+.filtre input{appearance:none;-webkit-appearance:none;width:13px;height:13px;margin:0;flex:none;border:2px solid var(--c);border-radius:2px;cursor:pointer}
+.filtre input:checked{background:var(--c);box-shadow:0 0 8px var(--c)}
+#side{max-height:96vh;overflow-y:auto;overflow-x:hidden;color-scheme:dark}#lieux .filtre{margin-top:6px}#lieux .filtre input{width:13px;height:13px;padding:0;margin:0;flex:none;border:2px solid var(--c)}#lieux .filtre input:checked{background:var(--c)}#lieux input{box-sizing:border-box;width:100%;margin-top:6px;background:#04102a;color:#a9bdce;border:1px solid #6fe3ff55;border-radius:3px;padding:5px 8px;font:inherit}
+.menu{margin-top:6px;border:1px solid #6fe3ff55;border-radius:3px;background:#04102a}.menu summary{cursor:pointer;padding:5px 8px}
+.opts{max-height:170px;overflow:auto;border-top:1px solid #6fe3ff33}.opt{padding:3px 8px;cursor:pointer;user-select:none;-webkit-user-select:none}.opt:hover{background:#6fe3ff22}.opt.on{background:#6fe3ff;color:#04102a}
+.ans{display:flex;align-items:center;gap:6px}#lieux .ans input{width:0;flex:1}
+.barre{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.barre button{margin:0}
+select{font:inherit;background:#04102a;color:#a9bdce;border:1px solid #6fe3ff55;border-radius:3px;padding:3px 6px}
+#panneau-aide{max-height:240px;overflow:auto;border-bottom:1px solid #6fe3ff33;margin-bottom:8px}#panneau-aide ul{padding-left:18px;margin:6px 0}#panneau-aide li{margin:4px 0}
+#avis{color:#ffab2e}
+#signalement{box-sizing:border-box;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:#04102a;color:#a9bdce;border:1px solid #6fe3ff88;border-radius:6px}
+#signalement::backdrop{background:#000a}#signalement h2{font-size:18px;margin:0 0 8px}#sig-avis{color:#ffab2e}
+#sig-texte{box-sizing:border-box;display:block;width:100%;margin-top:4px;background:#02040c;color:#a9bdce;border:1px solid #6fe3ff55;border-radius:3px;padding:8px;font:13px ui-monospace,monospace;resize:vertical}
+.coin{position:fixed;width:30px;height:30px;border:2px solid #6fe3ffcc;z-index:2;pointer-events:none}
+</style><canvas id="c"></canvas>
+<div id="side"><h1 id="titre"></h1>
+<div class="box" id="top"><div class="barre"><label><span data-i18n="language"></span> <select id="lang"></select></label><button id="aide" data-i18n="help" aria-expanded="false" aria-controls="panneau-aide"></button></div>
+<div id="panneau-aide" hidden></div><div class="d" id="stats"></div>
+<div><span id="glab"></span> <span id="gl"></span></div><input type="range" id="gen" min="3" data-i18n-aria="generations">
+<label id="bloc-vue" hidden><span data-i18n="view"></span> <select id="vue"><option value="regroupee" data-i18n="view_grouped"></option><option value="classique" data-i18n="view_classic"></option></select></label><div id="filiation" role="status" hidden></div><div id="leg"></div><button id="reset" data-i18n="reset_view"></button><div class="d"><span data-i18n="hint_layout" id="sens"></span><br><span data-i18n="hint_mouse"></span></div>
+<button class="signaler" data-i18n="report" aria-haspopup="dialog"></button></div>
+</div>
+<dialog id="signalement" aria-labelledby="sig-titre">
+<h2 id="sig-titre" data-i18n="report"></h2><p data-i18n="report_intro"></p>
+<label for="sig-motif" data-i18n="report_type"></label> <select id="sig-motif"></select>
+<p id="sig-avis" data-i18n="report_warning"></p>
+<label for="sig-texte" data-i18n="report_text"></label><textarea id="sig-texte" rows="14" autocomplete="off" aria-describedby="sig-avis"></textarea>
+<p id="sig-dest" hidden></p>
+<div><button id="sig-mail" data-i18n="report_mail" hidden></button> <button id="sig-copier" data-i18n="report_copy"></button> <button id="sig-tout" data-i18n="report_select"></button> <button id="sig-fichier" data-i18n="report_save"></button> <button id="sig-modele" data-i18n="report_reset"></button> <button id="sig-fermer" data-i18n="close"></button></div>
+<p id="sig-etat" role="status"></p></dialog>
+<div class="box" id="card"></div><div class="box" id="tip"></div>
+<script>
+const N=/*DONNEES*/[];
+const I18N=/*I18N*/{},HISTOIRE=/*CATALOGUES*/{},CONFIG=/*CONFIG*/{},REF="fr",RENDUS=[];
+let LANG=CONFIG.lang,draw,reset,groupee=()=>false,disposition,numeroRecherche=()=>"",cheminsFiche=()=>"",sosaPoint=()=>0,vueExport,viderDisposition,enVueMasquee=f=>f();
+// Points d'accroche du service local de modification ; sans effet dans une page enregistrée.
+let apresFiche=()=>{},notesDe=()=>null,majStatuts=()=>{};
+// Traduction : langue courante, sinon français (référence). Pluriels selon les règles de la langue.
+const ui=k=>I18N[LANG].ui[k]??I18N[REF].ui[k];
+const nombre=v=>v.toLocaleString(I18N[LANG].meta.locale);
+function t(k,v={}){let s;
+ if(typeof v.n==="number"){const f=new Intl.PluralRules(I18N[LANG].meta.locale).select(v.n);s=ui(k+"_"+f)??ui(k+"_other")}
+ s??=ui(k)??k;
+ return s.replace(/\{(\w+)\}/g,(m,c)=>c in v?(c==="n"?nombre(v[c]):v[c]):m)}
+const libelle=o=>o.labels[LANG]??o.labels[REF]??Object.values(o.labels)[0]??o.id;
+const plat=v=>(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/’/g,"'").toLowerCase().trim();
+// Les noms saisis sont conservés ; seuls « Vivant » et « Sans nom » sont traduits.
+const nomDe=n=>n.m?t("living"):n.n||t("unnamed");
+function dateTexte(d){const g=I18N[LANG].gedcom;return(d||"").split(/\s+/).map(m=>Object.hasOwn(g.months,m)?g.months[m]:Object.hasOwn(g.qualifiers,m)?g.qualifiers[m]:m).join(" ")}
+// Territoires datés : règles pures, sans dépendance à la langue ni à l'affichage.
+const TERR=HISTOIRE.territories.map(v=>({...v,noms:v.aliases.map(plat)})),ETRANGERS=HISTOIRE.other_countries.map(plat);
+const portee=e=>e.scope.all?t("scope_all"):t("scope_area",{list:e.scope.states?e.scope.states.map(i=>libelle({id:i,labels:HISTOIRE.states[i]})).join(", "):e.scope.territories.map(i=>libelle(TERR.find(v=>v.id===i))).join(", ")});
+// « Province de Liège », « Moselle Department » : la désignation ne change pas le territoire nommé.
+const sansDesignation=v=>v.replace(/^(?:departement|department|dept\.?|province|provincie|prov\.?|arrondissement)\s+(?:(?:de la|du|des|de|of the|of|van)\s+|de l'|d')?/,"").replace(/\s+(?:department|province|provincie|arrondissement)$/,"");
+// Territoire d'un lieu « commune, département, région, pays ». null : lieu non reconnu.
+function territoireDe(lieu){const p=(lieu||"").split(",").map(plat).filter(v=>v&&!/^\d+$/.test(v)).map(sansDesignation);if(!p.length)return null;
+ const fin=p[p.length-1],pays=TERR.find(v=>!v.parent&&v.noms.includes(fin)),zone=p.length>=3?p.slice(1):p;
+ const sub=ETRANGERS.includes(fin)?null:TERR.find(v=>v.parent&&(!pays||pays.id===v.parent)&&(zone.some(m=>v.noms.includes(m))||(v.town&&pays&&v.noms.includes(p[0]))));
+ if(sub)return{terr:sub};
+ // « Ville, France » sans département : impossible de savoir si une frontière a changé.
+ return pays?{terr:pays,vague:!!pays.needs_subdivision&&p.length<3}:null}
+function lieuDans(lieu,e){const z=territoireDe(lieu);if(!z)return"incertain";const c=e.scope.territories;
+ if(c)return c.includes(z.terr.id)||c.includes(z.terr.parent)?"oui":c.some(i=>TERR.find(v=>v.id===i).parent===z.terr.id)?"incertain":"non";
+ const per=z.terr.periods,dans=per.some(q=>q.from<=e.to&&(q.to??9999)>=e.from&&q.states.some(v=>e.scope.states.includes(v)));
+ if(dans)return z.vague&&e.from<1945?"incertain":"oui";
+ for(let a=e.from;a<=e.to;a++)if(!per.some(q=>q.from<=a&&a<=(q.to??9999)))return"incertain";
+ return"non"}
+function presence(n,e){if(e.scope.all)return"oui";const l=[n.bp,n.dp].filter(Boolean).map(v=>lieuDans(v,e));
+ return l.includes("oui")?"oui":!l.length||l.includes("incertain")?"incertain":"non"}
+function traduire(){document.documentElement.lang=LANG;$("lang").value=LANG;
+ for(const e of document.querySelectorAll("[data-i18n]"))e.textContent=t(e.dataset.i18n);
+ for(const e of document.querySelectorAll("[data-i18n-ph]"))e.placeholder=t(e.dataset.i18nPh);
+ for(const e of document.querySelectorAll("[data-i18n-aria]"))e.setAttribute("aria-label",t(e.dataset.i18nAria));
+ for(const f of RENDUS)f()}
+const COL=["#7b8798","#7fbbe6","#5cc9c2","#c3a0da","#e6b866"],FOND=["#29313D","#2679B8","#008F87","#9663B8","#926615"];
+const c=document.getElementById("c"),x=c.getContext("2d"),$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+// Filiation biologique par défaut ; BASCULE : personnes dont la filiation adoptive est affichée.
+// N n'est jamais modifié : le carnet et les centres restent repérés sur la filiation par défaut.
+const BASCULE=new Set(),APRES_BASCULE=[],vueDe=i=>BASCULE.has(i)?N[i].ad:N[i];
+// une case par numéro sosa (un ancêtre présent deux fois occupe deux cases)
+const CASE=new Map();
+function remplirCases(racine){CASE.clear();CASE.set(1,racine);for(const [s,i] of CASE){if(s>=2**15)continue;for(const j of vueDe(i).par)CASE.set(2*s+N[j].x,j)}}
+remplirCases(N.findIndex(n=>n.s==1));
+let GMAX=Math.floor(Math.log2(Math.max(...CASE.keys())));
+const R=[62];for(let g=1;g<=Math.max(23,GMAX);g++)R[g]=R[g-1]+(g<=3?78:112);
+// au moins trois anneaux, même pour une très petite ascendance
+let gmax=Math.max(3,Math.min(9,GMAX)),z,px,py,W,H,sel=0;
+const prof=s=>Math.floor(Math.log2(s));
+function angles(s){const g=prof(s),d=2*Math.PI/2**g,a=Math.PI/2+(s-2**g)*d;return[a,a+d,g]}
+// Seule une attestation portée par la filiation de l'enfant (N[i].pi : 1 = père, 2 = mère) ferme une branche.
+// Ni l'absence de parent, ni un nom « Inconnu », ni un décès ne prouvent rien (issue 29).
+const atteste=s=>s>1&&!CASE.has(s)&&CASE.has(s>>1)&&!!((vueDe(CASE.get(s>>1)).pi||0)>>(s&1)&1);
+// position au-delà d'un parent attesté inconnu : rien n'y est dessiné
+const ferme=s=>{for(let a=s>>1;a>1;a>>=1)if(atteste(a))return true;return false};
+const lie=s=>{if(!sel)return false;let a=s,b=sel;if(a<b)[a,b]=[b,a];while(a>b)a>>=1;return a==b};
+function texte(t,max){if(x.measureText(t).width<=max)return t;while(t.length>2&&x.measureText(t+"…").width>max)t=t.slice(0,-1);return t+"…"}
+function courbe(r,a,b){const n=Math.min(64,Math.max(2,Math.ceil(Math.abs(b-a)*r*z/12)));for(let k=0;k<=n;k++){const t=a+(b-a)*k/n;x.lineTo(r*Math.cos(t),r*Math.sin(t))}}
+// Sources et pièces d'une fiche : une ligne par citation, côte à côte quand elles divergent.
+function sourcesFiche(n){if(!n.pv)return"";
+ const ligne=(k,v)=>v?`<div class="pv-l"><span class="d">${esc(t("field_format",{label:t(k)}))}</span> ${esc(v)}</div>`:"";
+ const piece=m=>`<div class="pv-l">${m.h?`<a href="${esc(m.h)}" target="_blank" rel="noopener noreferrer">${esc(m.n)}</a>`:esc(m.n)} <span class="d">${esc(t("piece_"+m.e))}</span></div>`;
+ const titre=f=>[t("fact_"+f.kind,{tag:f.tag}),f.other>=0?nomDe(N[f.other]):"",dateTexte(f.date),f.place].filter(Boolean).join(" · ");
+ return`<p class="d">${esc(t("evidence_title"))}</p>`+n.pv.map(f=>`<div class="pv"><b>${esc(titre(f))}</b>${f.conflict?`<div class="pv-c">⚠ ${esc(t("evidence_conflict"))}</div>`:""}${(f.media||[]).map(piece).join("")}<div class="${f.conflict?"pv-cote":""}">`+
+  f.citations.map(c=>`<div class="pv-s"><div>${esc(c.title)}</div>`+ligne("source_says",[dateTexte(c.says_date),c.says_place].filter(Boolean).join(", "))+
+   ["author","repository","call","page"].map(k=>ligne("source_"+k,c[k])).join("")+ligne("source_quality",c.quality&&t("quality_"+c.quality))+
+   ["transcription","analysis"].map(k=>ligne("source_"+k,c[k])).join("")+(c.media||[]).map(piece).join("")+`</div>`).join("")+`</div></div>`).join("")}
+// Recherche dans le disque (#30) : ne change ni le centre ni les données. Une personne masquée, sans nom
+// ou « inconnue » n'est jamais un résultat. « sosa » limite la mise en évidence à une seule position.
+const RECHERCHE={mots:[],sosa:0};
+const nomCorrespond=(s,i)=>{if(i===undefined||s===1||!RECHERCHE.mots.length)return false;const n=N[i];if(n.m||n.u||!n.n)return false;const nom=plat(n.n);return RECHERCHE.mots.every(m=>nom.includes(m))};
+const parRecherche=(s,i)=>!RECHERCHE.mots.length||(RECHERCHE.sosa?s===RECHERCHE.sosa&&i!==undefined:nomCorrespond(s,i));
+let actifFiltres=()=>false,retenuFiltres=()=>true;
+// Statuts et fiches d'une case : rempli par position, car un ancêtre répété a une enquête par chemin.
+let enquete=s=>({});
+const tete=(s,n)=>`<b>S${s} · ${esc(nomDe(n))}</b> ${enquete(s).dk?"🔴":""}${enquete(s).pr?"🟠":""}`,
+ etiquette=k=>esc(t("field_format",{label:t(k)})),
+ champ=(c,v)=>`<p><span class="d">${etiquette("field_"+c)}</span> ${esc(v||t("not_provided"))}</p>`,
+ valeur=(e,c)=>c==="status"?[e.dk&&t("status_check"),e.pr&&t("status_priority")].filter(Boolean).join(" · "):e.f[c];
+// Nature et certitude des liens de la filiation affichée, et passage de l'une à l'autre.
+function filiationAffichee(i){const n=N[i],v=vueDe(i);if(BASCULE.has(i)||n.fa)return"adopted";
+ return Object.values(v.lk||{}).some(l=>l[0]==="birth")?"birth":""}
+function filiationFiche(i){const n=N[i],v=vueDe(i);
+ const liens=Object.entries(v.lk||{}).map(([r,l])=>`<p class="d">${esc(t(r==="1"?"link_father":"link_mother",{value:[l[0]&&t("nature_"+l[0]),l[1]&&t("certainty_"+l[1])].filter(Boolean).join(" · ")}))}</p>`).join("");
+ const entete=n.ad||n.fa||v.lk?`<p><b>${esc(t("lineage_shown",{value:t("lineage_"+(filiationAffichee(i)||"unstated"))}))}</b></p>`:"";
+ const bascule=n.ad?`<button data-bascule="${i}">${esc(t(BASCULE.has(i)?(filiationAfficheeSans(i)==="birth"?"show_birth":"show_default"):"show_adopted"))}</button>`:"";
+ return entete+liens+(n.fp?`<p class="d">⚠ ${esc(t("lineage_several"))}</p>`:"")+bascule}
+const filiationAfficheeSans=i=>Object.values(N[i].lk||{}).some(l=>l[0]==="birth")?"birth":"";
+function indicateur(){const z=$("filiation");z.hidden=!BASCULE.size;
+ z.innerHTML=BASCULE.size?[...BASCULE].map(i=>`<div>⇄ ${esc(t("adopted_shown_for",{name:nomDe(N[i])}))}</div>`).join("")+`<button data-bascule="">${esc(t("show_all_default"))}</button>`:""}
+// La personne au centre, le zoom et les filtres ne changent pas.
+function basculer(i){if(i===null)BASCULE.clear();else BASCULE.has(i)?BASCULE.delete(i):BASCULE.add(i);
+ const choisie=CASE.get(sel);remplirCases(CASE.get(1));if(sel&&CASE.get(sel)!==choisie)sel=0;
+ $("gen").max=Math.max(3,Math.floor(Math.log2(Math.max(...CASE.keys()))));gmax=Math.min(gmax,+$("gen").max);$("gen").value=gmax;
+ for(const f of APRES_BASCULE)f();indicateur();texteStats();if(sel)fiche(sel);else{$("card").style.display="none";draw()}}
+// Parent inconnu d’après un acte (#25, #29) : une ligne par parent, avec sa provenance.
+const attestations=v=>[1,2].filter(r=>((v.pi||0)|(v.pc||0))&r).map(r=>`<p class="d">${esc(t(r===1?"attested_father":"attested_mother",{source:v.pr?.[r]||t("not_provided")}))}${(v.pc||0)&r?"<br>⚠ "+esc(t("attested_conflict")):""}</p>`).join("");
+function fiche(s){$("tip").style.display="none";sel=s;const d=$("card");d.style.display=s?"block":"none";if(!s)return draw();const n=N[CASE.get(s)],e=enquete(s);
+ const link=(k,u)=>CASE.has(u)?`<a data-s="${u}">${esc(t(k,{name:nomDe(N[CASE.get(u)])}))}</a>`:"";
+ const naissance=[dateTexte(n.bd),n.bp].filter(Boolean).join(", "),deces=[dateTexte(n.dd),n.dp].filter(Boolean).join(", ");
+ d.innerHTML=tete(s,n)+`<div class="d">${esc(t("generation_n",{n:prof(s)}))}</div>`+numeroRecherche(n,s)+cheminsFiche(s)+
+  (e.f?["objective","evidence","question","status","next_action","checked"].map(c=>champ(c,valeur(e,c))).join("")+(n.pv?"":`<p><span class="d">${etiquette("sources")}</span></p><p>${esc(t("no_sources"))}</p>`)+`<p class="d">${esc(t("notes_warning"))}</p>`:"")+
+  (n.m?`<p class="d">${esc(t("living_masked"))}</p>`:n.v?`<p>${esc(t("birth",{value:naissance||t("unknown_birth")}))}</p>`:`<p>${esc(t("birth",{value:naissance||t("unknown_birth")}))}<br>${esc(t("death",{value:deces||t("unknown_death")}))}</p>`)+
+  filiationFiche(CASE.get(s))+
+  attestations(vueDe(CASE.get(s)))+
+  sourcesFiche(n)+link("father",2*s)+link("mother",2*s+1)+(s>1?link("child",s>>1):"");apresFiche(s,d);draw()}
+function texteStats(){const g=gmax,vus=[...CASE].filter(([s])=>prof(s)<=g);$("glab").textContent=t("field_format",{label:t("generations")});$("gl").textContent=g;
+ $("stats").innerHTML=`${esc(t("stats_total",{n:N.length}))}<br><b style="color:#a9bdce">${esc(t("stats_distinct",{n:new Set(vus.map(v=>v[1])).size}))}</b><br>${esc(t("stats_cells",{n:vus.length,total:nombre(2**(g+1)-1)}))}${groupee()?"<br>"+esc(t("stats_grouped",{n:disposition().cases.filter(c=>c.i!==undefined).length+1,positions:vus.length})):""}`;
+ document.title=$("titre").textContent=t("disk_title",{n:g+1})}
+function setGen(g){gmax=g;$("gen").value=g;texteStats();reset()}
+function renduAide(){$("panneau-aide").innerHTML=`<b>${esc(t("help_title"))}</b><ul>${ui("help_items").map(v=>`<li>${esc(v)}</li>`).join("")}</ul><button class="signaler" aria-haspopup="dialog">${esc(t("report"))}</button>`}
+// Signalement sans compte : modèle local, jamais envoyé. Rien n'est lu dans l'arbre, les notes ou le navigateur.
+const MOTIFS=["problem","improvement","question"],BROUILLONS={};
+const modele=m=>[...ui("report_body_"+m),"",...ui("report_body_common")].join("\n")
+ .replace("{version}",CONFIG.version).replace("{language}",I18N[LANG].meta.name).replace("{mode}",ui("report_mode_page"));
+// Un brouillon modifié est conservé tel quel ; un modèle intact suit la langue.
+function renduSignalement(){const s=$("sig-motif"),m=s.value||MOTIFS[0];
+ s.innerHTML=MOTIFS.map(v=>`<option value="${v}">${esc(t("report_type_"+v))}</option>`).join("");s.value=m;
+ $("sig-texte").value=BROUILLONS[m]??modele(m);$("sig-etat").textContent="";
+ $("sig-mail").hidden=$("sig-dest").hidden=!CONFIG.support;$("sig-dest").textContent=CONFIG.support?t("report_recipient",{address:CONFIG.support}):""}
+document.addEventListener("click",e=>{if(e.target.closest(".signaler")){renduSignalement();$("signalement").showModal()}});
+$("sig-motif").onchange=renduSignalement;
+$("sig-texte").oninput=e=>{BROUILLONS[$("sig-motif").value]=e.target.value;$("sig-etat").textContent=""};
+const toutChoisir=()=>{$("sig-texte").focus();$("sig-texte").select()};
+$("sig-tout").onclick=toutChoisir;
+// Brouillon dans la messagerie, sur action explicite : l'envoi reste à l'utilisateur. Jamais de texte tronqué.
+$("sig-mail").onclick=()=>{const texte=$("sig-texte").value.replace(/\r?\n/g,"\r\n"),
+ url="mailto:"+encodeURIComponent(CONFIG.support).replace("%40","@")+"?subject="+encodeURIComponent(modele($("sig-motif").value).split("\n")[0])+"&body="+encodeURIComponent(texte);
+ if(url.length>1900){$("sig-etat").textContent=t("report_mail_long");return}
+ const a=document.createElement("a");a.href=url;$("signalement").append(a);a.click();a.remove();$("sig-etat").textContent=t("report_mail_opened")};
+$("sig-copier").onclick=async()=>{let cle="report_copied";
+ try{await navigator.clipboard.writeText($("sig-texte").value)}catch{toutChoisir();cle="report_copy_manual"}
+ $("sig-etat").textContent=t(cle)};
+$("sig-fichier").onclick=()=>{const a=document.createElement("a"),u=URL.createObjectURL(new Blob([$("sig-texte").value.replace(/\r?\n/g,"\r\n")],{type:"text/plain;charset=utf-8"}));
+ a.href=u;a.download=t("report_file");a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);$("sig-etat").textContent=t("report_saved")};
+$("sig-modele").onclick=()=>{delete BROUILLONS[$("sig-motif").value];renduSignalement()};
+$("sig-fermer").onclick=()=>$("signalement").close();
+RENDUS.push(texteStats,renduAide,renduSignalement,indicateur,()=>{$("tip").style.display="none";if(sel)fiche(sel)});
+$("aide").onclick=()=>{const a=$("panneau-aide");a.hidden=!a.hidden;$("aide").setAttribute("aria-expanded",String(!a.hidden))};
+$("lang").innerHTML=Object.entries(I18N).map(([c,l])=>`<option value="${c}">${esc(l.meta.name)}</option>`).join("");
+$("lang").onchange=e=>{LANG=e.target.value;traduire()};
+let o=null,moved=0;
+function sosaSous(cx,cy){const X=(cx-W/2-px)/z,Y=(cy-H/2-py)/z,d=Math.hypot(X,Y);if(d<R[0])return 1;const g=R.findIndex(v=>d<v);if(g<1||g>gmax)return 0;
+ return sosaPoint(g,(Math.atan2(Y,X)-Math.PI/2+4*Math.PI)%(2*Math.PI))}
+function survol(e){const b=$("tip"),s=sosaSous(e.clientX,e.clientY),n=s&&N[CASE.get(s)],f=s&&enquete(s);if(!n||!f.f){b.style.display="none";return}
+ b.innerHTML=tete(s,n)+["objective","status","next_action"].map(c=>champ(c,valeur(f,c))).join("");b.style.display="block";
+ b.style.left=Math.min(e.clientX+16,W-b.offsetWidth-8)+"px";b.style.top=Math.min(e.clientY+16,H-b.offsetHeight-8)+"px"}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);o=[e.clientX,e.clientY];moved=0};
+c.onpointerleave=()=>$("tip").style.display="none";
+c.onpointermove=e=>{if(!o)return survol(e);$("tip").style.display="none";const dx=e.clientX-o[0],dy=e.clientY-o[1];moved+=Math.abs(dx)+Math.abs(dy);px+=dx;py+=dy;o=[e.clientX,e.clientY];draw()};
+c.onpointerup=e=>{o=null;if(moved>5)return;fiche(sosaSous(e.clientX,e.clientY))};
+c.onwheel=e=>{e.preventDefault();const f=Math.exp(-e.deltaY*.0015),n=Math.max(.05,Math.min(400,z*f)),X=e.clientX-W/2,Y=e.clientY-H/2;
+ px=X-(X-px)*n/z;py=Y-(Y-py)*n/z;z=n;draw()};
+document.addEventListener("click",e=>{const a=e.target.closest("[data-s]"),b=e.target.dataset.bascule;if(a)fiche(+a.dataset.s);if(b!==undefined)basculer(b===""?null:+b)});
+$("gen").max=Math.max(3,GMAX);$("gen").oninput=e=>setGen(+e.target.value);$("reset").onclick=()=>{fiche(0);reset()};
+
+function size(){W=innerWidth;H=innerHeight;const r=devicePixelRatio||1;c.width=W*r;c.height=H*r;c.style.width=W+"px";c.style.height=H+"px";reset()}
+onresize=size;
+</script></html><script>
+(()=>{
+const TRAIT="#5ec1d9",TRAIT_V="#9d77d9",CYAN="#6fe3ff",OR="#ffab2e",RS="#ff5fa2",F="'Avenir Next',sans-serif";
+const fond=document.createElement("canvas");fond.id="etoiles";document.body.prepend(fond);
+for(const [h,v] of [["left","top"],["right","top"],["left","bottom"],["right","bottom"]]){const d=document.createElement("div");d.className="coin";d.style[h]=d.style[v]="10px";
+ d.style["border"+(h==="left"?"Right":"Left")]="0";d.style["border"+(v==="top"?"Bottom":"Top")]="0";document.body.append(d)}
+let taille_fond="";
+function etoiles(){if(taille_fond===W+"x"+H)return;taille_fond=W+"x"+H;fond.width=W;fond.height=H;const k=fond.getContext("2d");let g=7;const alea=()=>(g=g*16807%2147483647)/2147483647;
+ for(const [x0,y0,r,c] of [[W*.4,H*.5,Math.max(W,H)*.55,"#0c2450"],[W*.12,H*.18,W*.3,"#1b1447"],[W*.9,H*.85,W*.3,"#06303f"]]){const d=k.createRadialGradient(x0,y0,0,x0,y0,r);d.addColorStop(0,c);d.addColorStop(1,"transparent");k.fillStyle=d;k.fillRect(0,0,W,H)}
+ for(let i=0;i<W*H/2000;i++){k.fillStyle=`rgba(200,230,255,${.08+alea()*.5})`;k.fillRect(alea()*W,alea()*H,alea()<.04?2:1,1)}}
+const FILTRE=new Set();let att=1;
+const trait=(c,l,al)=>{x.strokeStyle=c;x.lineWidth=l/z;x.globalAlpha=al*att;x.stroke();x.globalAlpha=att};
+const annees=n=>(n.y||"–").split("–").map(v=>parseInt(v.replace(/^[~<>]/,""))||0);
+// Dates qualifiées : n.nb et n.db donnent [au plus tôt, au plus tard, « vers »] ; une borne absente reste ouverte.
+const naissanceDans=(n,an)=>{const[lo,hi]=n.nb?[n.nb[0]??-Infinity,n.nb[1]??Infinity]:[an||-Infinity,an||Infinity];
+ if(!n.nb&&!an)return!LIEU.de&&!LIEU.a;return(!LIEU.de||hi>=LIEU.de)&&(!LIEU.a||lo<=LIEU.a)};
+const approximatif=i=>{if(i===undefined)return false;const n=N[i];
+ if((n.nb||n.db)&&(SEL.ev.size||LIEU.an))return true;if(!n.nb||!(LIEU.de||LIEU.a))return false;const[lo,hi,vers]=n.nb;
+ return!!vers||(!!LIEU.de&&(lo??-Infinity)<LIEU.de)||(!!LIEU.a&&(hi??Infinity)>LIEU.a)};
+// vivant pendant la période ; si une date manque, on suppose au plus 40 ans entre elle et la période
+const vivait=(n,d,f)=>{if(n.v)return!!n.an&&(n.nb?.[0]??n.an)<=f;let[b,m]=annees(n);b=n.nb?.[0]??b;m=n.db?.[1]??m;return b&&m?b<=f&&m>=d:b?b<=f&&b>=d-40:m?m>=d&&m<=f+40:false};
+// Département (ou province, comté) : établi par le générateur, jamais deviné ici. Voir departement().
+const dep=(n,k)=>(k==="bp"?n.bz:n.dz)||"";
+// sélections multiples : clic = un seul choix ; Maj ou Cmd + clic = ajouter ou retirer
+const SEL={bp:new Set(),dp:new Set(),ev:new Set()},LIEU={de:0,a:0,an:0,tous:true,ter:false,inc:false};
+const PAYS=new Set(CONFIG.countries);let RETIRES=[];
+// --- Histoire : catalogues par pays, indépendants de la langue -----------------
+function evenements(){const ids=new Set(HISTOIRE.catalogs.filter(c=>PAYS.has(c.id)).flatMap(c=>c.events));
+ return[...ids].map(i=>HISTOIRE.events[i]).sort((a,b)=>a.from-b.from||a.to-b.to||a.id.localeCompare(b.id))}
+// Événements choisis : 0 = exclu, 1 = retenu, 2 = seulement avec un lieu incertain.
+function epoque(n){const r=[...SEL.ev].map(i=>{const e=HISTOIRE.events[i];if(!vivait(n,e.from,e.to))return 0;if(!LIEU.ter)return 1;const q=presence(n,e);return q==="oui"?1:q==="incertain"?2:0});
+ if(LIEU.tous)return r.includes(0)?0:r.includes(2)?2:1;return r.includes(1)?1:r.includes(2)?2:0}
+const TITRES={bp:"filter_birth_area",dp:"filter_death_area",ev:"filter_events"};
+const OPTIONS={bp:[],dp:[],ev:[]};
+function optionsEvenements(){OPTIONS.ev=evenements().map(e=>[e.id,libelle(e)+" ("+(e.from===e.to?e.from:e.from+"–"+e.to)+")",portee(e)]);rendu("ev")}
+function renduPays(){$("pays").innerHTML=HISTOIRE.catalogs.map(c=>`<label class="filtre"><input type="checkbox" data-pays="${esc(c.id)}" style="--c:#6fe3ff"${PAYS.has(c.id)?" checked":""}>${esc(libelle(c))}</label>`).join("");
+ const l=HISTOIRE.catalogs.filter(c=>PAYS.has(c.id)).map(libelle);$("pays-titre").textContent=l.length?t("history_countries",{list:l.join(", ")}):t("history_none")}
+const avis=()=>$("avis").textContent=RETIRES.length?t("unavailable",{list:RETIRES.map(i=>libelle(HISTOIRE.events[i])).join(", ")}):"";
+function rendu(k){const m=document.querySelector(`[data-m="${k}"]`);if(!m)return;
+ const choisis=OPTIONS[k].filter(([v])=>SEL[k].has(v));
+ m.querySelector("summary").textContent=!choisis.length?t(TITRES[k]):choisis.length<3?choisis.map(o=>o[1]).join(", "):t("selected",{n:choisis.length});
+ const o=m.querySelector(".opts"),haut=o.scrollTop;
+ o.innerHTML=OPTIONS[k].map(([v,l,info])=>`<div class="opt${SEL[k].has(v)?" on":""}" data-v="${esc(v)}"${info?` title="${esc(info)}"`:""}>${esc(l)}</div>`).join("");o.scrollTop=haut}
+let racine_listes;
+function listes(){const i=CASE.get(1);if(!document.querySelector('[data-m="bp"]')||racine_listes===i)return;racine_listes=i;
+ const gens=[...new Set(CASE.values())];for(const k of ["bp","dp"]){const c=new Map();for(const j of gens){const d=dep(N[j],k);if(d)c.set(d,(c.get(d)||0)+1)}
+  for(const d of SEL[k])if(!c.has(d))c.set(d,0);
+  OPTIONS[k]=[...c].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([d,n])=>[d,d+" ("+n+")"]);rendu(k)}}
+const parDate=()=>!!(SEL.bp.size||SEL.dp.size||LIEU.de||LIEU.a||LIEU.an||SEL.ev.size);
+actifFiltres=()=>!!FILTRE.size||parDate();
+// mise en évidence = filtres ET recherche dans le disque
+const actif=()=>actifFiltres()||RECHERCHE.mots.length>0;
+const autresFiltres=(n,an)=>(!SEL.bp.size||SEL.bp.has(dep(n,"bp")))&&(!SEL.dp.size||SEL.dp.has(dep(n,"dp")))&&naissanceDans(n,an)&&(!LIEU.an||vivait(n,LIEU.an,LIEU.an));
+const parLieu=i=>{if(!parDate())return true;if(i===undefined)return false;const n=N[i],an=annees(n)[0];
+ if(!autresFiltres(n,an))return false;if(!SEL.ev.size)return true;const q=epoque(n);return q===1||(q===2&&LIEU.inc)};
+// ancêtres dont la présence dans le territoire n'est pas établie (inclus ou écartés selon le choix)
+const incertain=(s,i)=>{if(!LIEU.ter||!SEL.ev.size||i===undefined)return false;const n=N[i];return autresFiltres(n,annees(n)[0])&&epoque(n)===2&&(!FILTRE.size||statut(s,i))&&parRecherche(s,i)};
+retenuFiltres=(s,i)=>parLieu(i)&&(!FILTRE.size||statut(s,i));
+const retenu=(s,i)=>retenuFiltres(s,i)&&parRecherche(s,i);
+const statut=(s,i)=>atteste(s)?FILTRE.has("clos"):i===undefined?FILTRE.has("vide"):!!((FILTRE.has("pr")&&enquete(s).pr)||(FILTRE.has("dk")&&enquete(s).dk));
+const secteur=(r0,r1,a,b)=>{x.beginPath();courbe(r1,a,b);courbe(r0,b,a);x.closePath()};
+const coupe=(t,w)=>{if(x.measureText(t).width<=w)return t;while(t.length>1&&x.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"};
+const arcTexte=(txt,r,m)=>{const sens=Math.sin(m)>1e-9?-1:1;let a=m-sens*x.measureText(txt).width/r/2;
+ for(const ch of txt){const w=x.measureText(ch).width,am=a+sens*w/r/2;x.save();x.translate(r*Math.cos(am),r*Math.sin(am));x.rotate(am+sens*Math.PI/2);x.fillText(ch,0,0);x.restore();a+=sens*w/r}};
+// --- Implexes : vue regroupée (une case par personne) ou « Sosa classique » ---------------
+// La disposition ne change que le dessin : CASE, les numéros Sosa, les fiches et les enquêtes restent par chemin.
+const VIOLET="#b98cff",DEBUT=Math.PI/2,TOUR=2*Math.PI,EPS=1e-9;
+let VUE="regroupee",memoire={};
+viderDisposition=()=>{memoire={}};
+// Une identité est la fiche du fichier, quel que soit son nom : « Inconnu » ne la dédouble pas.
+const identite=s=>CASE.get(s);
+const implexe=()=>{const v=[...CASE.keys()].map(identite);return new Set(v).size<v.length};
+groupee=()=>VUE==="regroupee"&&implexe();
+function arbre(){const P=new Map();
+ for(const s of [...CASE.keys()].sort((a,b)=>a-b)){const k=identite(s);let n=P.get(k);if(!n)P.set(k,n={k,i:CASE.get(s),d:prof(s),sosas:[],par:[null,null]});
+  n.sosas.push(s);for(const x of [0,1])if(n.par[x]===null&&CASE.has(2*s+x))n.par[x]=identite(2*s+x)}
+ return P}
+const touche=(u,v)=>{const e=Math.abs(u-v)%TOUR;return e<1e-7||TOUR-e<1e-7};
+// Anneau g+1 à partir de l'anneau g. « inverse » : personnes dont la mère est placée avant le père.
+function anneau(P,prec,g,inverse){const unites=[];
+ const paire=it=>it.k===null?null:P.get(it.k).par,
+  deux=p=>p&&p.every(k=>k!==null&&P.get(k).d===g+1);
+ // des cases voisines qui ont les deux mêmes parents les partagent sur toute leur ouverture
+ for(const it of prec){const u=unites[unites.length-1],p=paire(it);
+  if(u&&deux(p)&&deux(u.p)&&p[0]===u.p[0]&&p[1]===u.p[1]&&touche(u.b,it.a))u.b=it.b;else unites.push({a:it.a,b:it.b,k:it.k,s:it.s,p})}
+ const ecartes=new Set();
+ for(;;){
+  const slots=unites.map((u,n)=>(u.k!==null&&inverse.has(u.k)?[1,0]:[0,1]).map(x=>{const k=u.p?u.p[x]:null;
+   return{k,s:2*u.s+x,type:k===null?"vide":P.get(k).d===g+1&&!ecartes.has(n+":"+k)?"ici":"ailleurs"}}));
+  // une case libre est prêtée au parent commun à deux voisins, pour réunir ses deux moitiés
+  const prete=slots.map(()=>null),bord=(n,k,cote)=>{const t=slots[n];return t[cote].k===k&&t[cote].type==="ici"||t[1-cote].k===k&&t[1-cote].type==="ici"&&t[cote].type!=="ici"};
+  for(let n=0;n<slots.length;n++){const m=(n+1)%slots.length;if(m===n||!touche(unites[n].b,unites[m].a))continue;
+   for(const q of slots[n])if(q.type==="ici"&&bord(n,q.k,1)&&bord(m,q.k,0))prete[n]=prete[m]=q.k}
+  const segs=[];
+  unites.forEach((u,n)=>{const[q,r]=slots[n],m=(u.a+u.b)/2,pose=(t,a,b)=>segs.push({a,b,k:t.type==="ici"?t.k:null,s:t.s,type:t.type});
+   const seul=[q,r].find(t=>t.type==="ici"&&([q,r].find(v=>v!==t).type==="ailleurs"||prete[n]===t.k&&[q,r].find(v=>v!==t).type==="vide"&&!atteste([q,r].find(v=>v!==t).s)));
+   if(seul)pose(seul,u.a,u.b);else{pose(q,u.a,m);pose(r,m,u.b)}});
+  const cases=[];
+  for(const t of segs){const d=cases[cases.length-1];if(d&&t.k!==null&&d.k===t.k&&touche(d.b,t.a)){d.b=t.b;d.s=Math.min(d.s,t.s)}else cases.push({...t})}
+  if(cases.length>1){const d=cases[0],f=cases[cases.length-1];if(d.k!==null&&d.k===f.k&&touche(f.b,d.a)){d.a=f.a-TOUR;d.s=Math.min(d.s,f.s);cases.pop()}}
+  const garde=new Map();for(const t of cases)if(t.k!==null&&(!garde.has(t.k)||t.b-t.a>garde.get(t.k).b-garde.get(t.k).a+1e-7||t.b-t.a>garde.get(t.k).b-garde.get(t.k).a-1e-7&&t.s<garde.get(t.k).s))garde.set(t.k,t);
+  const doubles=cases.filter(t=>t.k!==null&&garde.get(t.k)!==t);
+  if(!doubles.length)return cases.filter(t=>t.type!=="ailleurs");
+  // personne encore en deux morceaux : on garde le plus large, les autres chemins deviennent des rubans
+  for(const t of doubles){const g2=garde.get(t.k);
+   unites.forEach((u,n)=>{const m=(u.a+u.b)/2,dans=v=>((m-v.a)%TOUR+TOUR)%TOUR<v.b-v.a+EPS;if(u.p&&u.p.includes(t.k)&&!dans(g2))ecartes.add(n+":"+t.k)})}
+ }}
+// arcs restants du cercle une fois retirés les secteurs donnés
+function hors(secteurs){if(!secteurs.length)return[[0,TOUR]];const l=[];
+ for(const k of secteurs){const a=(k.a%TOUR+TOUR)%TOUR,b=a+k.b-k.a;if(b>TOUR){l.push([a,TOUR],[0,b-TOUR])}else l.push([a,b])}
+ l.sort((u,v)=>u[0]-v[0]);const res=[];let fin=0;for(const[a,b]of l){if(a>fin+1e-7)res.push([fin,a]);fin=Math.max(fin,b)}
+ if(fin<TOUR-1e-7)res.push([fin,TOUR]);return res}
+const recouvre=(a,b)=>{for(const d of [-TOUR,0,TOUR]){const u=Math.max(a.a,b.a+d),v=Math.min(a.b,b.b+d);if(v-u>1e-7)return[u,v]}return null};
+function disposer(P,max,inverse){const anneaux=[[{a:DEBUT,b:DEBUT+TOUR,k:identite(1),s:1}]],places=new Map([[identite(1),anneaux[0][0]]]);
+ for(let g=0;g<max;g++){const suivant=anneau(P,anneaux[g],g,inverse);anneaux.push(suivant);
+  for(const c of suivant)if(c.k!==null){c.g=g+1;places.set(c.k,c)}}
+ anneaux[0][0].g=0;
+ // un lien est direct si la case du parent touche celle de l'enfant ; sinon il lui faut un ruban
+ const liens=[];let rubans=0,longueur=0;
+ for(const c of places.values()){if(c.g>=max)continue;P.get(c.k).par.forEach((k,x)=>{const q=k===null?null:places.get(k);if(!q)return;
+  const commun=q.g===c.g+1&&recouvre(c,q),l={de:c,vers:q,sosas:P.get(c.k).sosas.map(s=>2*s+x).filter(s=>CASE.has(s)),commun};liens.push(l);
+  if(!commun){rubans++;const e=Math.abs((c.a+c.b)/2-(q.a+q.b)/2)%TOUR;longueur+=Math.min(e,TOUR-e)+Math.abs(q.g-c.g-1)}})}
+ return{anneaux,places,liens,rubans,longueur}}
+// Cherche l'ordre des branches qui demande le moins de rubans, puis les plus courts.
+function ordonner(P,max){
+ const partagees=[...P.values()].filter(n=>n.sosas.filter(s=>prof(s)<=max).length>1);
+ if(!partagees.length)return new Set();
+ const utiles=new Set(),cibles=new Set(partagees.map(n=>n.k));
+ for(const n of [...P.values()].sort((a,b)=>b.d-a.d))if(n.d<max&&n.par.some(k=>k!==null&&(cibles.has(k)||utiles.has(k))))utiles.add(n.k);
+ const v=[...utiles].sort((a,b)=>P.get(a).sosas[0]-P.get(b).sosas[0]),
+  profondeur=Math.min(max,1+Math.max(...partagees.map(n=>n.d)));
+ const cout=e=>{const d=disposer(P,profondeur,e);return d.rubans*1e6+d.longueur*1e3+e.size};
+ let meilleur=new Set(),min=cout(meilleur);
+ const essai=e=>{const c=cout(e);if(c<min-EPS){min=c;meilleur=new Set(e);return true}return false};
+ if(v.length<=15){for(let m=1;m<2**v.length;m++)essai(new Set(v.filter((_,j)=>m>>j&1)));return meilleur}
+ // grands arbres : descente par inversions d'une puis deux branches, avec quelques départs reproductibles
+ let graine=7,budget=Math.max(1500,Math.floor(3e6/Math.max(1,P.size*profondeur)));const alea=()=>(graine=graine*16807%2147483647)/2147483647;
+ const bascule=(e,k)=>{e.has(k)?e.delete(k):e.add(k)};
+ const descendre=depart=>{let e=new Set(depart),c=cout(e),mieux=true;
+  while(mieux&&budget>0){mieux=false;
+   for(let j=0;j<v.length&&budget>0;j++){bascule(e,v[j]);budget--;const n=cout(e);if(n<c-EPS){c=n;mieux=true}else bascule(e,v[j])}
+   if(!mieux)for(let j=0;j<v.length&&budget>0;j++)for(let q=j+1;q<v.length&&budget>0;q++){bascule(e,v[j]);bascule(e,v[q]);budget--;const n=cout(e);if(n<c-EPS){c=n;mieux=true}else{bascule(e,v[j]);bascule(e,v[q])}}}
+  essai(e)};
+ descendre([]);while(budget>0&&min>=1e6)descendre(v.filter(()=>alea()<.5));
+ return meilleur}
+// Cases à dessiner : {s: position principale, sosas, i, g, a, b}. « liens » : filiations de la vue regroupée.
+disposition=function(){
+ const cle=[...BASCULE]+"/"+CASE.get(1)+":"+gmax+":"+groupee();if(memoire[cle])return memoire[cle];
+ let res;
+ if(!groupee()){const cases=[...CASE.keys()].filter(s=>s>1&&prof(s)<=gmax);for(let s=2;s<2**(gmax+1);s++)if(!CASE.has(s))cases.push(s);
+  res={groupee:false,liens:[],cases:cases.map(s=>{const[a,b,g]=angles(s);return{s,sosas:CASE.has(s)?[s]:[],i:CASE.get(s),g,a,b}})}}
+ else{const P=arbre(),d=disposer(P,gmax,ordonner(P,gmax)),cases=[];
+  d.anneaux.forEach((l,g)=>{if(g)for(const c of l){const n=c.k===null?null:P.get(c.k),sosas=n?n.sosas.filter(s=>prof(s)<=gmax):[];
+   cases.push(c.vue={s:n?sosas[0]:c.s,sosas,i:n?n.i:undefined,g,a:c.a,b:c.b})}});
+  res={groupee:true,cases,liens:d.liens.map(l=>({de:l.de.vue||{s:1,sosas:[1],g:0,a:DEBUT,b:DEBUT+TOUR},vers:l.vers.vue,sosas:l.sosas,commun:l.commun}))}}
+ return memoire[cle]=res};
+// Position visée par un point de l'anneau g : dans une case partagée, le chemin de l'enfant situé sous le point.
+sosaPoint=(g,angle)=>{const d=disposition(),a=DEBUT+angle,dans=(u,v)=>((a-u)%TOUR+TOUR)%TOUR<=v-u;
+ const c=d.cases.find(c=>c.g===g&&dans(c.a,c.b));if(!c||c.i===undefined)return 0;
+ const l=d.liens.find(l=>l.vers===c&&l.commun&&dans(...l.commun));return l?l.sosas[0]:c.s};
+cheminsFiche=s=>{const i=CASE.get(s),l=[...CASE].filter(([,j])=>j===i).map(([q])=>q).sort((a,b)=>a-b);if(l.length<2)return"";
+ return `<p class="d">${esc(t("implex_paths",{n:l.length}))}</p>`+l.map(q=>`<a data-s="${q}">${q===s?"▸ ":""}S${q} ${enquete(q).dk?"🔴":""}${enquete(q).pr?"🟠":""} <span class="d">${esc(chaine(q))}${prof(q)>gmax?" · "+esc(t("implex_beyond")):""}</span></a>`).join("")};
+const chaine=s=>{const l=[];for(let a=s;a;a>>=1)l.unshift("S"+a);return l.join(" › ")};
+function vue(){const oui=implexe();$("bloc-vue").hidden=!oui;$("vue").value=VUE;
+ $("sens").textContent=t(groupee()?"hint_grouped":"hint_layout")}
+$("vue").onchange=e=>{VUE=e.target.value;texteStats();draw()};
+// Statuts d'une case partagée : l'alerte reste sur le chemin concerné, jamais sur toute la personne.
+function badges(D,monde,ecran){for(const k of D.cases){if(!k.sosas.length||(k.sosas.length===1&&!D.liens.some(l=>l.vers===k&&!l.commun)))continue;
+ const entrees=D.liens.filter(l=>l.vers===k),libres=k.sosas.filter(s=>!entrees.some(l=>l.sosas.includes(s))),lots=[...entrees,...libres.map(s=>({sosas:[s]}))];
+ for(const l of lots){const vus=l.sosas.filter(s=>{const e=enquete(s);return(e.pr||e.dk)&&(!actifFiltres()||retenuFiltres(s,k.i))});if(!vus.length)continue;
+  const dk=vus.some(s=>enquete(s).dk)&&(!FILTRE.size||FILTRE.has("dk")),pr=vus.some(s=>enquete(s).pr)&&(!FILTRE.size||FILTRE.has("pr"));if(!dk&&!pr)continue;
+  const[a,b]=l.commun||[k.a,k.b],m=l.vers&&!l.commun?l.arrivee:(a+b)/2,r0=R[k.g-1],coul=dk?RS:OR,sig=(pr?"★":"")+(dk?"!":"");
+  monde();if(l.commun){x.beginPath();courbe(r0+3/z,a+.012,b-.012);trait(coul,8,.25);trait(coul,3,1)}
+  ecran();const txt="S"+vus.join("·")+" "+sig,taille=Math.max(9,Math.min(13,(R[k.g]-r0)*z*.16)),r=r0*z+taille*1.1;if((R[k.g]-r0)*z<14)continue;
+  x.save();x.translate(r*Math.cos(m),r*Math.sin(m));x.rotate(m+(Math.sin(m)>1e-9?-1:1)*Math.PI/2);x.font="700 "+taille+"px "+F;const w=x.measureText(txt).width+8;
+  x.fillStyle=coul;x.fillRect(-w/2,-taille*.75,w,taille*1.5);x.fillStyle="#04102a";x.textAlign="center";x.textBaseline="middle";x.fillText(txt,0,.5);x.restore()}}}
+// Case partagée : seul le chemin choisi par la recherche est nommé, sur son entrée.
+function chemin_choisi(D,monde,ecran){const s=RECHERCHE.mots.length?RECHERCHE.sosa:0,k=s&&D.cases.find(c=>c.sosas.length>1&&c.sosas.includes(s));if(!k||!retenu(s,k.i))return;
+ const l=D.liens.find(l=>l.vers===k&&l.sosas.includes(s)),[a,b]=l?.commun||[k.a,k.b],m=l&&!l.commun?l.arrivee:(a+b)/2,r0=R[k.g-1],ep=(R[k.g]-r0)*z;
+ monde();if(l?.commun){x.beginPath();courbe(r0+4/z,a+.012,b-.012);trait("#a9bdce",4,1)}
+ ecran();const txt="▸ S"+s,taille=Math.max(9,Math.min(13,ep*.16)),r=R[k.g]*z-taille*1.1;
+ x.save();x.translate(r*Math.cos(m),r*Math.sin(m));x.rotate(m+(Math.sin(m)>1e-9?-1:1)*Math.PI/2);x.font="700 "+taille+"px "+F;const w=x.measureText(txt).width+8;
+ x.fillStyle="#a9bdce";x.fillRect(-w/2,-taille*.75,w,taille*1.5);x.fillStyle="#04102a";x.textAlign="center";x.textBaseline="middle";x.fillText(txt,0,.5);x.restore()}
+// Chemins que le placement n'a pas pu réunir : un ruban translucide vers la case unique.
+// Tracé d’un ruban, en unités du disque : une seule règle pour l’écran et l’export. « rang » alterne les pistes ;
+// « pas » est l’écart des points contrôlés, « marge » la demi-largeur à garder hors des secteurs fermés (#29).
+function trajet(de,vers,rang,dansVide,profondeur,pas,marge){
+ const libre=(r,a,m)=>!dansVide||[-m,0,m].every(dr=>{const g=R.findIndex(v=>r+dr<v);return g<1||g>profondeur||[-m,0,m].every(da=>!dansVide(g,a+da/r))});
+ const radial=(a,r0,r1,m)=>{for(let k=0,n=Math.ceil(Math.abs(r1-r0)/pas)+1;k<=n;k++)if(!libre(r0+(r1-r0)*k/n,a,m))return false;return true};
+ const arc=(r,a,b,m)=>{for(let k=0,n=Math.ceil(Math.abs(b-a)*r/pas)+1;k<=n;k++)if(!libre(r,a+(b-a)*k/n,m))return false;return true};
+ const ep=R[vers.g]-R[vers.g-1];
+ let ma=(de.a+de.b)/2,mb=(vers.a+vers.b)/2;while(mb-ma>Math.PI)mb-=TOUR;while(ma-mb>Math.PI)mb+=TOUR;
+ // le ruban aboutit au bord de la case le plus proche du départ
+ const demi=(vers.b-vers.a)/2,recul=Math.min(demi*.45,.08),centre=mb;mb+=(ma<mb?-1:1)*(demi-recul);
+ // la piste longe le bord entre deux générations, à l'écart des noms
+ let depart=de.g?R[de.g]:R[0],piste=depart+ep*.11*(1+rang%3*.6);const fin=vers.g>de.g?R[vers.g-1]+ep*.16:R[vers.g]-ep*.16;
+ // S'il couperait un secteur fermé, le ruban part de l'intérieur de la case, contourne par l'autre côté ou emprunte
+ // une piste plus proche du centre. Le lien reste, le fond reste nu.
+ if(dansVide&&!(radial(ma,depart,piste,marge)&&arc(piste,ma,mb,marge)&&radial(mb,piste,fin,marge))){
+  if(!libre(depart,ma,marge))depart-=marge*1.5;
+  const pistes=[piste];for(let g=Math.max(de.g,vers.g);g>=1;g--){const e=R[g]-R[g-1];pistes.push(R[g]-e*.2,R[g-1]+e*.2)}
+  const fins=[mb,mb<centre?centre+demi-recul:centre-demi+recul];
+  chercher:for(const p of pistes)for(const b0 of fins)for(const b of [b0,b0-Math.sign(b0-ma)*TOUR])
+   if(radial(ma,depart,p,marge)&&arc(p,ma,b,marge)&&radial(b,p,fin,marge)){piste=p;mb=b;break chercher}}
+ return{ma,mb,depart,piste,fin,libre,arc:(r,a,b,m)=>arc(r,a,b,m)}}
+function rubans(D,monde,ecran,dansVide){
+ let n=0;for(const l of D.liens){if(l.commun||!l.vers)continue;
+ const{de,vers,sosas}=l,ep=R[vers.g]-R[vers.g-1],att2=actif()&&!sosas.some(s=>retenu(s,vers.i))?.25:1,large=Math.max(3,Math.min(13,ep*z*.16));
+ const{ma,mb,depart,piste,fin,libre,arc}=trajet(de,vers,n++,dansVide,gmax,3/z,(large/2+3)/z);
+ l.arrivee=mb;
+ const chemin=()=>{x.beginPath();x.moveTo(depart*Math.cos(ma),depart*Math.sin(ma));courbe(piste,ma,mb);x.lineTo(fin*Math.cos(mb),fin*Math.sin(mb))};
+ monde();x.lineJoin="round";chemin();trait(VIOLET,large,.5*att2);chemin();trait("#cbc4d9",1,.9*att2);
+ for(const[r,a]of[[depart,ma],[fin,mb]]){x.beginPath();x.arc(r*Math.cos(a),r*Math.sin(a),(large*.45+1)/z,0,TOUR);x.fillStyle="#cbc4d9";x.globalAlpha=att2;x.fill();x.globalAlpha=1}
+ ecran();const txt=t("implex_label")+" · S"+sosas.join("·"),taille=Math.max(9,Math.min(12,large));x.font="700 "+taille+"px "+F;x.textAlign="center";x.textBaseline="middle";
+ const long=x.measureText(txt).width,place=Math.abs(mb-ma)*piste*z;x.lineWidth=3;x.strokeStyle="#04102a";x.fillStyle="#a9bdce";
+ // libellé le long de la piste, sinon à côté ; jamais sur un secteur fermé
+ const demiTexte=taille*.75/z,angle=long/(piste*z),
+  milieu=[.5,.3,.7,.15,.85].map(q=>ma+(mb-ma)*q).find(c=>arc(piste,c-angle/2,c+angle/2,demiTexte));
+ if(place>long+10&&milieu!==undefined){const sens=Math.sin(milieu)>1e-9?-1:1;let a=milieu-sens*angle/2;
+  for(const ch of txt){const w=x.measureText(ch).width,am=a+sens*w/(piste*z)/2;x.save();x.translate(piste*z*Math.cos(am),piste*z*Math.sin(am));x.rotate(am+sens*Math.PI/2);x.strokeText(ch,0,0);x.fillText(ch,0,0);x.restore();a+=sens*w/(piste*z)}}
+ else{const c=(ma+mb)/2,decal=taille*1.2/z;
+  for(const r of [piste+decal,piste-decal]){const X=r*z*Math.cos(c),Y=r*z*Math.sin(c),bords=[-long/2,0,long/2].every(dx=>libre(Math.hypot(X+dx,Y)/z,Math.atan2(Y,X+dx),demiTexte));
+   if(bords){x.strokeText(txt,X,Y);x.fillText(txt,X,Y);break}}}}}
+reset=function(){z=(Math.min(W-340,H)/2-56)/R[gmax];px=-170;py=0;draw()};
+draw=function(){etoiles();const r=devicePixelRatio||1;x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);
+ const monde=()=>x.setTransform(r*z,0,0,r*z,r*(W/2+px),r*(H/2+py)),ecran=()=>x.setTransform(r,0,0,r,r*(W/2+px),r*(H/2+py));
+ monde();const bord=R[gmax];
+ for(let d=0;d<360;d+=3){const a=d*Math.PI/180,u=bord+18/z,q=(d%15?5:11)/z;x.beginPath();x.moveTo(u*Math.cos(a),u*Math.sin(a));x.lineTo((u+q)*Math.cos(a),(u+q)*Math.sin(a));trait(CYAN,1,.45)}
+ for(const [a,b] of [[.08,1.49],[1.65,3.06],[3.22,4.63],[4.79,6.2]]){x.beginPath();courbe(bord+40/z,a,b);trait(CYAN,2,.55)}
+ const D=disposition();
+ // Parents à rechercher : le contour d'une case nommée, à l'opacité d'une case écartée par un filtre. Tracées par
+ // petits lots : les bords communs ne se cumulent pas et les grandes profondeurs restent fluides.
+ const surligne=k=>FILTRE.has("vide")&&retenu(k.s,undefined);
+ const aChercher=D.cases.filter(k=>k.i===undefined&&!atteste(k.s)&&!ferme(k.s)&&!surligne(k));
+ monde();att=.13;x.globalAlpha=att;x.fillStyle="#0a2a4a66";
+ for(let n=0;n<aChercher.length;n+=64){x.beginPath();
+  for(const{g,a,b}of aChercher.slice(n,n+64)){const r0=R[g-1],r1=R[g];x.moveTo(r1*Math.cos(a),r1*Math.sin(a));courbe(r1,a,b);courbe(r0,b,a);x.closePath()}
+  x.fill();trait(CYAN,2.6,.12);trait(TRAIT,.8,.75)}
+ for(const k of D.cases){const vide=k.i===undefined&&!atteste(k.s);if(vide&&(ferme(k.s)||!surligne(k)))continue;
+  monde();const{s,sosas,i,g,a,b}=k,r0=R[g-1],r1=R[g],prouve=i===undefined&&atteste(s);
+  secteur(r0,r1,a,b);
+  const retenus=sosas.length?sosas.filter(q=>retenu(q,i)):retenu(s,i)?[s]:[],choisi=sosas.some(lie)||(!sosas.length&&lie(s));
+  att=!actif()||retenus.length?1:.13;x.globalAlpha=att;
+  if(vide){x.fillStyle="#4a68b066";x.fill();trait("#8fb0f0",.9,1);continue}
+  const partage=D.groupee&&sosas.length>1,marque=cle=>retenus.some(q=>enquete(q)[cle]);
+  x.fillStyle=choisi?"#a9bdce":actif()&&retenus.length?(FILTRE.has("dk")&&marque("dk")?RS:FILTRE.has("pr")&&marque("pr")?OR:CYAN)+"55":partage?"#3a2466aa":"#0a2a4a66";x.fill();
+  {const coul=partage?VIOLET:CYAN;trait(coul,2.6,.12);trait(partage?TRAIT_V:TRAIT,partage?1.4:.8,.75)}
+  if(RECHERCHE.mots.length&&retenus.length)trait("#a9bdce",2.5,1);
+  const n=prouve?{n:t("attested_unknown")}:N[i],m=(a+b)/2,rm=(r0+r1)/2,arc=rm*(b-a),ep=r1-r0,encre=choisi?"#04102a":"#a9bdce",dates=choisi?"#04102a":CYAN,
+   // en vue regroupée l'ordre père / mère peut être inversé : chaque case porte ses numéros
+   num=D.groupee?"S"+(prouve?s:sosas.slice(0,4).join("·")+(sosas.length>4?"…":"")):"";
+  x.textAlign="center";x.textBaseline="middle";
+  if(g<=4){const tp=Math.min(17,ep*z*.22);if(tp<3.2)continue;ecran();x.font="500 "+tp+"px "+F;
+   const place=rm*z*Math.min(b-a,TOUR*.9)*.9,complet=nomDe(n),mots=complet.split(" "),sens=Math.sin(m)>1e-9?-1:1;let nom=complet;
+   if(x.measureText(nom).width>place&&mots.length>2)nom=mots[0]+" "+mots[mots.length-1];
+   if(x.measureText(nom).width>place&&mots.length>1)nom=mots[0][0]+". "+mots[mots.length-1];
+   x.fillStyle=encre;const haut=(n.y?sens*tp*.65:0)-(num?sens*tp*.45:0);arcTexte(coupe(nom,place),rm*z+haut,m);
+   if(n.y){x.fillStyle=dates;arcTexte(n.y,rm*z+haut-sens*tp*1.3,m)}
+   if(num){x.font="600 "+tp*.75+"px "+F;x.fillStyle=choisi?"#04102a":partage?"#bbaad9":"#8fb4cc";arcTexte(coupe(num,place),rm*z+haut+sens*tp*1.15,m)}continue}
+  const travers=arc>ep,long=(travers?Math.min(arc,2*rm*Math.sin(Math.min(b-a,1.6)/2)):ep)*.92,haut=travers?ep:arc,taille=Math.min(12,haut*.62),taillePx=taille*z;
+  if(taillePx<3)continue;
+  x.save();x.rotate(m);x.translate(rm,0);if(travers)x.rotate(Math.sin(m)>0?-Math.PI/2:Math.PI/2);else if(Math.cos(m)<0)x.rotate(Math.PI);x.scale(1/z,1/z);
+  x.font="500 "+taillePx+"px "+F;x.fillStyle=encre;const deux=haut>taille*2.3&&n.y,trois=num&&haut>taille*3.5;
+  x.fillText(texte(trois||!num?nomDe(n):num+" "+nomDe(n),long*z),0,deux?-taillePx*(trois?0:.6):0);
+  if(deux){x.fillStyle=dates;x.fillText(n.y,0,taillePx*(trois?1.2:.7))}
+  if(trois){x.fillStyle=choisi?"#04102a":"#8fb4cc";x.fillText(texte(num,long*z),0,-taillePx*1.2)}x.restore()}
+ att=1;x.globalAlpha=1;
+ listes();vue();
+ {const c=document.getElementById("nb");if(c){const l=actif()?[...CASE].filter(([s,i])=>prof(s)<=gmax&&retenu(s,i)):[],e=SEL.ev.size||LIEU.an?l.filter(([s,i])=>!N[i].v&&annees(N[i]).includes(0)).length:0;
+  const u=actif()?[...CASE].filter(([s,i])=>prof(s)<=gmax&&incertain(s,i)).length:0;
+  const q=l.filter(([s,i])=>approximatif(i)).length;
+  c.textContent=actifFiltres()?t("matches",{n:l.length})+(q?t("approximate",{n:q}):"")+(e?t("missing_date",{n:e}):"")+(u?t(LIEU.inc?"uncertain_in":"uncertain_out",{n:u}):""):""}}
+ // cercles légers à chaque limite de génération (un peu plus marqués tous les cinq rangs)
+ const vides=D.cases.filter(k=>k.i===undefined&&ferme(k.s)),
+  dansVide=(g,a)=>vides.some(k=>k.g===g&&((a-k.a+EPS)%TOUR+TOUR)%TOUR<=k.b-k.a+2*EPS);
+ monde();for(let g=1;g<=gmax;g++)for(const[a,b]of hors(vides.filter(k=>k.g===g||k.g===g+1))){x.beginPath();courbe(R[g],a,b);trait(CYAN,g%5?.9:1.6,g%5?.28:.5)}
+ if(D.groupee)rubans(D,monde,ecran,vides.length&&dansVide);
+ for(const k of D.cases){if(k.sosas.length!==1||(D.groupee&&D.liens.some(l=>l.vers===k&&!l.commun)))continue;
+  const{s,i,a,b,g}=k,e=enquete(s);if((!e.pr&&!e.dk)||(actifFiltres()&&!retenuFiltres(s,i)))continue;monde();const r0=R[g-1],r1=R[g],petit=Math.min(r1-r0,(b-a)*r0),l=Math.min(2.2,petit*z*.22);let j=0;
+  for(const [oui,c,cle] of [[e.pr,OR,"pr"],[e.dk,RS,"dk"]]){if(!oui||(FILTRE.size&&!FILTRE.has(cle)))continue;const d=l*(.6+1.3*j++)/z,da=d/((r0+r1)/2);secteur(r0+d,r1-d,a+da,b-da);trait(c,l*3,.22);trait(c,l,1)}}
+ if(D.groupee){badges(D,monde,ecran);chemin_choisi(D,monde,ecran)}
+ else for(let q=0;q<4;q++){monde();const a=q*Math.PI/2;for(let g=2;g<=gmax;g++){if(dansVide(g,a))continue;x.beginPath();x.moveTo(R[g-1]*Math.cos(a),R[g-1]*Math.sin(a));x.lineTo(R[g]*Math.cos(a),R[g]*Math.sin(a));trait("#02040c",3,1)}}
+ // numéros de génération : centre = 0, parents = 1, posés sur le rayon qui va du centre du disque vers le milieu
+ // de l'écran (à gauche quand ils coïncident), pour que chaque anneau visible garde son numéro, quel que soit le zoom.
+ ecran();x.textAlign="center";x.textBaseline="middle";
+ {const vx0=-W/2-px,vx1=W/2-px,vy0=-H/2-py,vy1=H/2-py,dans=(cx,cy)=>cx>vx0+14&&cx<vx1-14&&cy>vy0+10&&cy<vy1-10,
+  ac=Math.hypot(px+170,py)>20?Math.atan2(-py,-px):-Math.PI/2; // vue initiale : en haut, sur la séparation, pour ne masquer aucun nom
+  for(let g=1;g<=gmax;g++){const ep=(R[g]-R[g-1])*z;if(!(ep>=15||g%5==0||(ep>=8&&g%2==0)))continue;
+   // en vue regroupée, une case peut occuper le haut : le numéro se pose sur la séparation la plus proche
+   const ecart=a=>Math.abs(((a-ac)%TOUR+TOUR+Math.PI)%TOUR-Math.PI);
+   let bords=D.groupee?D.cases.filter(c=>c.g===g).map(c=>c.a):[];
+   if(vides.length&&(bords.length?bords:[ac]).some(a=>dansVide(g,a)))bords=D.cases.filter(c=>c.g===g).map(c=>c.a).filter(a=>!dansVide(g,a));
+   const an=bords.length?bords.reduce((m,a)=>ecart(a)<ecart(m)?a:m):ac;if(dansVide(g,an))continue;
+   const rm=(R[g-1]+R[g])/2*z,txt=String(g),tn=Math.min(24,Math.max(10.5,ep*.15));x.font="500 "+tn+"px "+F;const w=x.measureText(txt).width+8,pts=[];
+   pts.push([rm*Math.cos(an),rm*Math.sin(an)]);
+   for(const [cx,cy] of pts){if(!dans(cx,cy))continue;
+    x.fillStyle="#02040cee";x.fillRect(cx-w/2,cy-tn*.75,w,tn*1.5);x.strokeStyle=CYAN;x.globalAlpha=.55;x.lineWidth=1;x.strokeRect(cx-w/2,cy-tn*.75,w,tn*1.5);x.globalAlpha=1;
+    x.fillStyle="#a9bdce";x.fillText(txt,cx,cy+.5)}}}
+ monde();x.beginPath();courbe(R[0],0,2*Math.PI);x.fillStyle="#04102a";x.fill();
+ if(actifFiltres()){const i=CASE.get(1);if(!retenuFiltres(1,i))att=.13;else{x.fillStyle=(FILTRE.has("dk")&&enquete(1).dk?RS:FILTRE.has("pr")&&enquete(1).pr?OR:CYAN)+"55";x.fill()}}
+ x.globalAlpha=att;trait(CYAN,5,.2);trait(TRAIT,1.5,1);
+ ecran();const moi=nomDe(N[CASE.get(1)]).split(" "),tc=Math.min(18,R[0]*z*.34);if(tc>3){x.font="600 "+tc+"px "+F;x.fillStyle="#b7cad7";x.textAlign="center";x.textBaseline="middle";moi.forEach((w,j)=>x.fillText(w,0,(j-(moi.length-1)/2)*tc*1.25))}att=1;x.globalAlpha=1
+};
+// Ce que l'export reprend de l'écran : filtres appliqués, en clair et sous forme de règles.
+vueExport=masquer=>{const f=[];
+ // En sortie masquée, un lieu que seuls des vivants désignent n'est pas cité.
+ const public_=(k,d)=>!masquer||[...CASE.values()].some(i=>!N[i].v&&dep(N[i],k)===d&&!N[i].rs&&!N[i].tu);
+ for(const k of ["bp","dp","ev"])if(SEL[k].size){const l=OPTIONS[k].filter(([v])=>SEL[k].has(v)&&(k==="ev"||public_(k,v))).map(o=>k==="ev"?o[1]:o[0]); // sans les effectifs, qui comptent aussi les vivants
+  if(l.length<SEL[k].size)l.push(t("x_hidden_place"));f.push(t(TITRES[k])+" "+l.join(", "))}
+ if(LIEU.de||LIEU.a)f.push([t("born_between"),LIEU.de||"…","–",LIEU.a||"…"].join(" "));if(LIEU.an)f.push(t("alive_in")+" "+LIEU.an);
+ for(const e of document.querySelectorAll("#leg input:checked"))f.push(e.parentElement.textContent.trim());
+ // La recherche dans le disque est un repère d’écran : l’export ne reprend que les filtres.
+ return{atteste,ferme,hors,trajet,retenu:retenuFiltres,actif:actifFiltres(),vide:FILTRE.has("vide"),filtres:f}};
+$("leg").innerHTML=[["pr",OR,"legend_priority"],["dk",RS,"legend_check"],["vide","#5b78b8","legend_empty"],["clos",CYAN,"legend_unknown"]].map(([k,c,l])=>`<label class="filtre"><input type="checkbox" data-f="${k}" style="--c:${c}"><span data-i18n="${l}"></span></label>`).join("");
+$("leg").onchange=e=>{const k=e.target.dataset.f;e.target.checked?FILTRE.add(k):FILTRE.delete(k);draw()};
+const menu=k=>`<details class="menu" data-m="${k}"><summary></summary><div class="opts"></div></details>`;
+const coche=(id,cle,oui)=>`<label class="filtre"><input type="checkbox" id="${id}" style="--c:#6fe3ff"${oui?" checked":""}><span data-i18n="${cle}"></span></label>`;
+const champAn=(k,cle)=>`<input data-l="${k}" type="number" data-i18n-ph="${cle}" data-i18n-aria="${cle}">`;
+$("leg").insertAdjacentHTML("afterend",`<div id="lieux">${menu("bp")}${menu("dp")}<div class="ans"><span data-i18n="born_between"></span> ${champAn("de","born_from")} ${champAn("a","born_to")}</div><details class="menu"><summary id="pays-titre"></summary><div class="opts" id="pays"></div></details>${menu("ev")}<div class="d" id="avis" role="status"></div>${coche("tous","all_events",true)}${coche("territoire","in_territory")}<div id="bloc-inc" hidden>${coche("incertains","include_uncertain")}</div><div class="ans"><span data-i18n="alive_in"></span> <input data-l="an" type="number" data-i18n-ph="alive_placeholder" data-i18n-aria="alive_in"></div><div class="d" data-i18n="multi_hint"></div><div class="d" id="nb"></div><button id="vider" data-i18n="clear_filters"></button></div>`);
+$("pays").onchange=e=>{const c=e.target.dataset.pays;e.target.checked?PAYS.add(c):PAYS.delete(c);
+ const dispo=new Set(evenements().map(v=>v.id)),perdus=[...SEL.ev].filter(i=>!dispo.has(i));perdus.forEach(i=>SEL.ev.delete(i));
+ // l'avis reste tant que l'événement retiré demeure indisponible, même après un second changement
+ RETIRES=[...new Set([...RETIRES,...perdus])].filter(i=>!dispo.has(i));
+ renduPays();optionsEvenements();avis();draw()};
+$("territoire").onchange=e=>{LIEU.ter=e.target.checked;$("bloc-inc").hidden=!LIEU.ter;draw()};
+$("incertains").onchange=e=>{LIEU.inc=e.target.checked;draw()};
+RENDUS.push(()=>{renduPays();optionsEvenements();rendu("bp");rendu("dp");avis();draw()});
+$("lieux").onclick=e=>{const o=e.target.closest(".opt");if(!o)return;const k=o.closest("[data-m]").dataset.m,v=o.dataset.v,s=SEL[k];
+ if(e.shiftKey||e.metaKey||e.ctrlKey)s.has(v)?s.delete(v):s.add(v);else{const seul=s.size===1&&s.has(v);s.clear();if(!seul)s.add(v)}rendu(k);draw()};
+$("tous").onchange=e=>{LIEU.tous=e.target.checked;draw()};
+$("lieux").oninput=e=>{const k=e.target.dataset.l,v=e.target.value;if(!k)return;LIEU[k]=v.length===4?+v:0;draw()};
+// Les catalogues et la langue sont des réglages : effacer les filtres les conserve.
+$("vider").onclick=()=>{FILTRE.clear();Object.values(SEL).forEach(s=>s.clear());Object.assign(LIEU,{de:0,a:0,an:0,tous:true,ter:false,inc:false});$("bloc-inc").hidden=true;RETIRES=[];avis();document.querySelectorAll("#leg input,#lieux input:not([data-pays])").forEach(e=>{if(e.type==="checkbox")e.checked=e.id==="tous";else e.value=""});["bp","dp","ev"].forEach(rendu);draw()};
+// Les listes de lieux suivent les personnes affichées ; les sélections sont conservées.
+APRES_BASCULE.push(()=>{racine_listes=undefined});
+size();setGen(gmax);listes();
+})();
+</script><div id="choix"><input id="q" type="search" data-i18n-ph="search_placeholder" data-i18n-aria="search_placeholder" autocomplete="off"><div class="d" id="aide-q"></div><div id="res"></div><button id="moi" data-i18n="back_to_me"></button></div>
+<style>#choix{margin-bottom:10px}#q{box-sizing:border-box;width:100%;background:#04102a;color:#a9bdce;border:1px solid #6fe3ff88;border-radius:3px;padding:7px 9px;font:inherit}
+#res{max-height:210px;overflow:auto}#res a{padding:4px 2px;border-bottom:1px solid #6fe3ff22}#res a:first-child{background:#6fe3ff22}</style>
+<script>
+(()=>{
+$("top").prepend($("choix"));
+// Les personnes vivantes masquées ne sont pas proposées.
+const liste=N.map((n,i)=>({i,n})).filter(e=>!e.n.m);
+const moiMeme=CASE.get(1);
+const CENTRES=/*CENTRES*/{},MASQUE=/*MASQUE*/{};
+let contexte=moiMeme;
+const select=document.createElement("select");
+select.id="centre-recherche";select.dataset.i18nAria="research_center";
+select.style.cssText="width:100%;margin-top:7px;background:#04102a;color:#a9bdce;padding:6px;border:1px solid #6fe3ff88";
+for(const i of Object.keys(CENTRES)){const opt=document.createElement("option");opt.value=i;select.append(opt)}
+const nomCentre=i=>{const c=CENTRES[i];return c.nom||(c.numero?t("center_additional",{number:c.numero}):t("center_main_private"))};
+if(Object.keys(CENTRES).length>1) $("choix").append(select);
+select.value=String(moiMeme);
+let statutParCase=new Map();
+// Numéro, dans le centre de recherche courant, de chaque case affichée.
+const CHEMIN=new Map();
+enquete=s=>CENTRES[contexte]?.statuts[CHEMIN.get(s)]||{};
+function choisirContexte(i){
+  if(CENTRES[i]) contexte=i;
+  else if(!Object.values(CENTRES[contexte]?.cases||{}).includes(i)){
+    const c=Object.keys(CENTRES).find(k=>Object.values(CENTRES[k].cases).includes(i));
+    contexte=c===undefined?moiMeme:Number(c);
+  }
+  select.value=String(contexte);
+}
+// Chaque case suit le chemin de son enfant. Le centre affiché, ou une branche qui sort de
+// l'ascendance du centre de recherche, part de la première position connue de la personne.
+// Une case atteinte par une autre filiation que celle du centre de recherche n'a pas de numéro :
+// ses enquêtes et ses statuts ne s'appliquent pas à cet autre chemin.
+function suivreChemins(depart){
+  const cases=CENTRES[contexte]?.cases||{},ecartees=new Set();
+  const premiere=new Map();
+  for(const [k,i] of Object.entries(CENTRES[contexte]?.cases||{}))if(!premiere.has(i))premiere.set(i,+k);
+  CHEMIN.clear();
+  for(const [s,i] of CASE){
+    const parent=Math.floor(s/2),enfant=CHEMIN.get(parent);
+    if(ecartees.has(parent)){ecartees.add(s);continue}
+    const k=s===1?depart??premiere.get(i):enfant===undefined?premiere.get(i):2*enfant+s%2;
+    if(enfant!==undefined&&BASCULE.has(CASE.get(parent))&&cases[k]!==i){ecartees.add(s);continue}
+    if(k!==undefined)CHEMIN.set(s,k);
+  }
+}
+select.onchange=()=>centrer(Number(select.value));
+function centrer(i,depart){choisirContexte(i);remplirCases(i);
+ // La position demandée ne vaut que si elle désigne encore cette personne dans le contexte retenu.
+ suivreChemins(CENTRES[contexte]?.cases[depart]===i?depart:undefined);
+ const prof_max=Math.floor(Math.log2(Math.max(...CASE.keys())));$("gen").max=Math.max(3,prof_max);fiche(0);setGen(Math.max(3,Math.min(9,prof_max)));
+ $("q").value=nomDe(N[i]);$("res").innerHTML="";aideRecherche()}
+let trouves=[];
+// Les numéros saisis et affichés sont ceux du disque à l'écran.
+function chercher(){const mots=plat($("q").value).split(/\s+/).filter(Boolean),ici=new Map();
+ for(const [s,i] of CASE)if(!ici.has(i))ici.set(i,s);
+ for(const m of mots){const s=/^s?\d+$/.test(m)?+m.replace("s",""):0;if(CASE.has(s))ici.set(CASE.get(s),s)}
+ trouves=mots.length?liste.filter(e=>mots.every(m=>/^s?\d+$/.test(m)?CASE.get(+m.replace("s",""))===e.i:plat(nomDe(e.n)).includes(m))).slice(0,40):[];
+ $("res").innerHTML=trouves.map(e=>`<a data-r="${e.i}" data-case="${ici.get(e.i)||""}">${ici.has(e.i)?"S"+ici.get(e.i)+" · ":""}${esc(nomDe(e.n))} <span class="d">${esc(e.n.y||"")}</span></a>`).join("")||(mots.length?`<span class="d">${esc(t("no_result"))}</span>`:"")}
+const autreCentre=()=>CONFIG.notes&&CASE.get(1)!==contexte;
+function aideRecherche(){$("aide-q").textContent=t("search_hint")+(autreCentre()?" "+t("search_notes_hint",{name:nomCentre(contexte)}):"")}
+numeroRecherche=(n,s)=>autreCentre()&&CHEMIN.has(s)?`<p class="d">${esc(t("research_number",{number:CHEMIN.get(s),name:nomCentre(contexte)}))}</p>`:"";
+// Numéros de la personne affichée en S{s} dans les notes du centre de recherche courant.
+// Celui du chemin affiché vient en premier : c'est la note que montre la fiche.
+notesDe=s=>{const c=CENTRES[contexte],i=CASE.get(s);if(!c||N[i].m)return null;
+ const tous=Object.entries(c.cases).filter(([,j])=>j===i).map(([n])=>+n);
+ return tous.length?{centre:String(contexte),nom:nomCentre(contexte),personne:i,positions:CASE.get(1)===contexte?[s]:[CHEMIN.get(s),...tous.filter(n=>n!==CHEMIN.get(s))]}:null};
+majStatuts=tables=>{for(const k in tables)if(CENTRES[k])CENTRES[k].statuts=tables[k].statuts;draw()};
+RENDUS.push(()=>{for(const o of select.options)o.textContent=t("research_option",{name:nomCentre(o.value)});aideRecherche();
+ if($("res").innerHTML)chercher();else if($("q").value)$("q").value=nomDe(N[CASE.get(1)])});
+$("q").oninput=chercher;$("q").onfocus=()=>$("q").select();
+$("q").onkeydown=e=>{if(e.key==="Enter"&&trouves.length)$("res").querySelector("a[data-r]").click();if(e.key==="Escape"){$("res").innerHTML="";$("q").value=""}};
+$("res").onclick=e=>{const a=e.target.closest("a[data-r]");if(a)centrer(+a.dataset.r,CHEMIN.get(+a.dataset.case))};
+$("moi").onclick=()=>{centrer(moiMeme);$("q").value=""};
+// Points d'appui de « Mes enquêtes » (mesenquetes.js).
+window.ANCESTRE={CENTRES,CHEMIN,centrer,contexte:()=>contexte};
+// Export masqué d'une page privée : le temps de composer, le disque est repris tel que généré sans les vivants
+// (fiches, filiations, enquêtes), puis l'écran privé est rétabli. Rien n'est redessiné entre-temps.
+enVueMasquee=f=>{if(!MASQUE.c)return f();
+ const fiches=Object.entries(MASQUE.n).map(([k,v])=>[+k,v,N[k]]),tables={...CENTRES},bascules=[...BASCULE],racine=CASE.get(1),chemin=CHEMIN.get(1),
+  avant={sel,gmax,GMAX},choisie=CASE.get(sel),profondeur=()=>Math.floor(Math.log2(Math.max(...CASE.keys())));
+ try{for(const[k,v]of fiches)N[k]=v;Object.assign(CENTRES,MASQUE.c);
+  BASCULE.clear();remplirCases(racine);GMAX=profondeur();
+  for(const i of bascules)if(N[i].ad)BASCULE.add(i);
+  remplirCases(racine);gmax=Math.min(gmax,Math.max(3,profondeur()));if(sel&&CASE.get(sel)!==choisie)sel=0;
+  suivreChemins(chemin);viderDisposition();return f()}
+ finally{for(const[k,,v]of fiches)N[k]=v;Object.assign(CENTRES,tables);BASCULE.clear();for(const i of bascules)BASCULE.add(i);
+  ({sel,gmax,GMAX}=avant);remplirCases(racine);suivreChemins(chemin);viderDisposition()}};
+APRES_BASCULE.push(()=>suivreChemins(CHEMIN.get(1)));
+suivreChemins();traduire();
+})();
+</script>
+<div id="recherche-disque"><label for="qa" data-i18n="find_label"></label>
+<div class="ligne"><input id="qa" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="qa-liste" autocomplete="off" data-i18n-ph="find_placeholder"><button id="qa-effacer" data-i18n="find_clear" hidden></button></div>
+<div id="qa-liste" role="listbox" data-i18n-aria="find_label" hidden></div><div class="d" id="qa-etat" role="status"></div><button id="qa-montrer" hidden></button></div>
+<style>#recherche-disque{margin-bottom:10px}#recherche-disque .ligne{display:flex;gap:6px;margin-top:4px}#recherche-disque button{margin:0;white-space:nowrap}
+#qa{box-sizing:border-box;flex:1;min-width:0;width:100%;background:#04102a;color:#a9bdce;border:1px solid #6fe3ff88;border-radius:3px;padding:7px 9px;font:inherit}
+#qa-liste{max-height:210px;overflow:auto;border:1px solid #6fe3ff55;border-radius:3px}#qa-liste div{padding:4px 6px;cursor:pointer;border-bottom:1px solid #6fe3ff22}
+#qa-liste div:hover{background:#6fe3ff22}#qa-liste div.actif{background:#6fe3ff44;outline:1px solid #6fe3ff}#qa-liste div[aria-selected=true]{font-weight:600}#recherche-disque #qa-montrer{margin-top:4px}</style>
+<script>
+(()=>{
+$("choix").after($("recherche-disque"));
+const q=$("qa"),liste=$("qa-liste");
+let ouvert=false,actif=0,centre=CASE.get(1),resultats=[],trace="";
+const dates=n=>{const d=dateTexte(n.bd),f=dateTexte(n.dd);return d||f?(d||"?")+" – "+(f||(n.v?"":"?")):""};
+function maj(){
+ // Changement volontaire de centre : numéros recalculés, l'ancienne sélection ne vaut plus.
+ if(centre!==CASE.get(1)){centre=CASE.get(1);RECHERCHE.sosa=0;actif=0;ouvert=false}
+ const cherche=RECHERCHE.mots.length>0;
+ resultats=cherche?[...CASE].filter(([s,i])=>nomCorrespond(s,i)&&retenuFiltres(s,i)).sort((a,b)=>a[0]-b[0]):[];
+ if(!resultats.some(([s])=>s===actif))actif=0;
+ const sosa=RECHERCHE.sosa,hors=resultats.filter(([s])=>prof(s)>gmax).length;let etat="";
+ if(sosa){etat=resultats.some(([s])=>s===sosa)?t("find_selected",{number:sosa}):t("find_filtered_out",{number:sosa});
+  if(prof(sosa)>gmax)etat+=" "+t("find_selected_beyond")}
+ else if(cherche){const n=resultats.length,p=new Set(resultats.map(r=>r[1])).size;
+  etat=!n?t(actifFiltres()?"find_none_filtered":"find_none"):n===p?t("find_count",{n}):t("find_positions",{n})+" · "+t("find_people",{n:p});
+  if(hors)etat+=" · "+t("find_beyond",{n:hors})}
+ const montrer=sosa&&prof(sosa)>gmax&&CASE.has(sosa)?t("find_show",{number:sosa,n:prof(sosa)}):"";
+ const vu=ouvert&&resultats.length>0;
+ const html=vu?resultats.map(([s,i])=>`<div id="qa-o${s}" role="option" data-p="${s}" aria-selected="${s===sosa}"${s===actif?' class="actif"':""}>S${s} · ${esc(N[i].n)} <span class="d">${esc([dates(N[i]),prof(s)>gmax&&t("implex_beyond")].filter(Boolean).join(" · "))}</span></div>`).join(""):"";
+ const signature=[html,etat,montrer,q.value].join("\u0000");if(signature===trace)return;trace=signature;
+ liste.innerHTML=html;liste.hidden=!vu;q.setAttribute("aria-expanded",String(vu));
+ if(vu&&actif){q.setAttribute("aria-activedescendant","qa-o"+actif);$("qa-o"+actif).scrollIntoView({block:"nearest"})}else q.removeAttribute("aria-activedescendant");
+ $("qa-etat").textContent=etat;$("qa-montrer").textContent=montrer;$("qa-montrer").hidden=!montrer;$("qa-effacer").hidden=!q.value}
+const dessin=draw;draw=()=>{maj();dessin()};
+// Retire la position choisie, et la fiche que ce choix avait ouverte.
+function oublier(){const s=RECHERCHE.sosa;RECHERCHE.sosa=0;if(s&&sel===s)fiche(0);else draw()}
+function choisir(s){RECHERCHE.sosa=s;ouvert=false;actif=0;fiche(s)}
+q.oninput=()=>{RECHERCHE.mots=plat(q.value).split(/\s+/).filter(Boolean);ouvert=true;actif=0;oublier()};
+q.onkeydown=e=>{
+ if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const bas=e.key==="ArrowDown";
+  if(!ouvert){ouvert=true;maj();if(!resultats.length)return}
+  const n=resultats.length;if(!n)return;const k=resultats.findIndex(([s])=>s===actif);
+  actif=resultats[k<0?(bas?0:n-1):(k+(bas?1:n-1))%n][0];maj()}
+ else if(e.key==="Enter"){e.preventDefault();if(ouvert&&actif)choisir(actif)}
+ else if(e.key==="Escape"){e.preventDefault();ouvert=false;actif=0;maj()}};
+q.onclick=q.onfocus=()=>{ouvert=true;maj()};
+// Replier la liste remonte les commandes placées dessous : pendant un appui, attendre la fin du clic.
+let appui=false,rappel=0;
+const refermer=()=>{ouvert=false;actif=0;maj()};
+// Un nouvel appui annule le rappel du geste précédent, sinon il refermerait la liste en plein clic.
+const relacher=()=>{clearTimeout(rappel);rappel=setTimeout(()=>{appui=false;if(ouvert&&document.activeElement!==q)refermer()})};
+addEventListener("pointerdown",()=>{clearTimeout(rappel);appui=true},true);addEventListener("pointerup",relacher,true);addEventListener("pointercancel",relacher,true);
+q.onblur=()=>{if(!appui)refermer()};
+liste.onmousedown=e=>e.preventDefault();
+liste.onclick=e=>{const o=e.target.closest("[data-p]");if(o)choisir(+o.dataset.p)};
+$("qa-montrer").onclick=()=>{const s=RECHERCHE.sosa;setGen(prof(s));fiche(s)};
+$("qa-effacer").onclick=()=>{q.value="";RECHERCHE.mots=[];ouvert=false;actif=0;oublier();q.focus();ouvert=false;maj()};
+RENDUS.push(()=>draw());
+traduire();
+})();
+</script>
+<!--EXPORT-->

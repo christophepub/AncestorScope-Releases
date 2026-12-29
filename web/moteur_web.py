@@ -1,0 +1,42 @@
+"""Adaptateur du prototype Web : entrées et sorties seulement, tous les calculs restent dans disque.py."""
+import json, pathlib
+
+import disque
+
+personnes, en_vie = {}, set()
+historique = disque.charger_historique()
+
+
+def ouvrir(octets):
+    """Lit un GEDCOM depuis la mémoire. Le nom du fichier choisi n'est jamais transmis ici."""
+    global personnes, en_vie
+    personnes, en_vie = {}, set()
+    f = pathlib.Path("/tmp/arbre.ged")
+    f.parent.mkdir(exist_ok=True)
+    f.write_bytes(bytes(octets.to_py() if hasattr(octets, "to_py") else octets))
+    try:
+        personnes = disque.lire_gedcom(f)
+    finally:
+        f.unlink()
+    # Masqués : les vivants et les fiches restreintes, comme sur le disque.
+    en_vie = disque.proteges(personnes)
+    return json.dumps({"total": len(personnes)} if personnes else {"erreur": "vide"})
+
+
+def chercher(question, montrer):
+    """Recherche du centre. Masqués, les vivants ne sont pas proposés, comme dans la recherche du disque."""
+    mots = disque.sans_accents(question).split()
+    trouves = []
+    for i, p in personnes.items():
+        if (montrer or i not in en_vie) and mots and all(m in disque.sans_accents(p["nom"]) for m in mots):
+            trouves.append({"id": i, "nom": p["nom"], "annee": disque.annee(p.get("nDATE"))})
+            if len(trouves) == 20:
+                break
+    return json.dumps(trouves, ensure_ascii=False)
+
+
+def construire_disque(centre, langue, montrer):
+    disque.LANGUE = langue
+    # Périmètre du prototype : le disque seul. Ni carnet, ni sources, ni constats de cohérence.
+    page, ancetres = disque.construire(personnes, [centre], montrer, "", langue, ["fr"], historique, carnet_page=False)
+    return json.dumps({"page": page, "ancetres": ancetres}, ensure_ascii=False)

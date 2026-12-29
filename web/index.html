@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src blob:; connect-src 'self'; frame-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AncestorScope (prototype Web)</title>
+<link rel="stylesheet" href="app.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header>
+  <h1>AncestorScope <small data-t="prototype"></small></h1>
+  <select id="langue" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option></select>
+</header>
+<p data-t="confidentialite"></p>
+<p>
+  <label class="bouton"><span data-t="ouvrir"></span><input id="fichier" type="file" accept=".ged,.gedcom" disabled></label>
+  <button id="demo" data-t="demo" disabled></button>
+  <label><input id="masquer" type="checkbox"> <span data-t="masquer"></span></label>
+</p>
+<p id="etat" role="status"></p>
+<section id="centre" hidden>
+  <label><span data-t="chercher"></span> <input id="recherche" type="search" autocomplete="off"></label>
+  <p id="note-masque" data-t="note_masque" hidden></p>
+  <ul id="resultats"></ul>
+</section>
+<p><button id="enregistrer" data-t="enregistrer" hidden></button></p>
+<iframe id="vue" src="vue.html" sandbox="allow-scripts allow-downloads allow-modals" title="Disque / Disc"></iframe>
+<script src="app.js" type="module"></script>
+</body>
+</html>
