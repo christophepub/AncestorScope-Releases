@@ -1,0 +1,13 @@
+{
+  "id": "gb",
+  "order": 2,
+  "labels": {"fr": "Royaume-Uni et Irlande", "en": "United Kingdom and Ireland"},
+  "include": ["int.ww1", "int.ww2"],
+  "events": [
+    {"id": "gb.civil-war", "from": 1642, "to": 1651, "labels": {"fr": "Guerre civile anglaise", "en": "English Civil War"}, "source": "https://en.wikipedia.org/wiki/English_Civil_War", "scope": {"territories": ["england", "wales"]}},
+    {"id": "gb.great-plague", "from": 1665, "to": 1666, "labels": {"fr": "Grande Peste de Londres", "en": "Great Plague of London"}, "source": "https://en.wikipedia.org/wiki/Great_Plague_of_London", "scope": {"territories": ["england"]}},
+    {"id": "gb.union-1707", "from": 1707, "to": 1707, "labels": {"fr": "Acte d'Union", "en": "Acts of Union"}, "source": "https://en.wikipedia.org/wiki/Acts_of_Union_1707", "scope": {"territories": ["england", "wales", "scotland"]}},
+    {"id": "gb.victorian", "from": 1837, "to": 1901, "labels": {"fr": "Époque victorienne", "en": "Victorian era"}, "source": "https://en.wikipedia.org/wiki/Victorian_era", "scope": {"states": ["GB"]}},
+    {"id": "gb.irish-famine", "from": 1845, "to": 1852, "labels": {"fr": "Grande Famine en Irlande", "en": "Great Famine in Ireland"}, "source": "https://en.wikipedia.org/wiki/Great_Famine_(Ireland)", "scope": {"territories": ["ireland", "northern-ireland"]}}
+  ]
+}

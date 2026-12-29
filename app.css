@@ -1,0 +1,42 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #e0ebf4;
+  background: #080f1c;
+}
+body { margin: 0; }
+header, main { width: min(94%, 85rem); margin: auto; }
+header { display: flex; padding: 1.15rem 0; align-items: center; justify-content: space-between; gap: 1rem; }
+.marque { font-weight: 720; letter-spacing: .015em; }
+.accueil {
+  padding: clamp(1.25rem, 3.8vw, 2.8rem);
+  border: 1px solid #2c4157;
+  border-radius: 1.25rem;
+  background: linear-gradient(145deg, #172c41, #101a2c 65%);
+}
+h1 { margin: .45rem 0 .7rem; font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.08; letter-spacing: -.04em; }
+small, .accueil p, #etat, #note-masque { color: #b6c8d8; }
+.accueil p { margin: 0 0 1.45rem; line-height: 1.55; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+button, select, input[type="search"] {
+  min-height: 2.75rem;
+  padding: .55rem .85rem;
+  border: 1px solid #688097;
+  border-radius: .65rem;
+  font: inherit;
+  background: #17283b;
+  color: #ecf5fb;
+}
+button, select { cursor: pointer; }
+button:disabled { opacity: .6; cursor: wait; }
+button:not(:disabled):hover { background: #293d51; }
+button.principal, button.principal:not(:disabled):hover { color: #0b2132; background: #8adbec; border-color: #8adbec; font-weight: 720; }
+button.principal:not(:disabled):hover { background: #b5eef6; }
+:focus-visible { outline: 3px solid #ffbd76; outline-offset: 3px; }
+.masquage { display: inline-flex; align-items: center; gap: .5rem; margin-top: 1.1rem; }
+#centre label { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+#resultats { list-style: none; padding: 0; }
+#resultats button { margin: .15rem 0; }
+#vue { width: 100%; height: 85vh; border: 0; display: none; }
+#vue.visible { display: block; }
+#enregistrer { margin: .25rem 0; }

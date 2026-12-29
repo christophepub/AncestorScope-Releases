@@ -1,0 +1,3 @@
+Ce dossier embarque Pyodide 314.0.8 (MPL-2.0), source : https://github.com/pyodide/pyodide
+qui contient CPython (licence PSF) : https://docs.python.org/3/license.html
+AncestorScope : licence MIT, Christophe Acher (voir LICENSE).
