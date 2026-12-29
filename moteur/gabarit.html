@@ -496,22 +496,47 @@ draw=function(){etoiles();const r=devicePixelRatio||1;x.setTransform(r,0,0,r,0,0
   for(const [oui,c,cle] of [[e.pr,OR,"pr"],[e.dk,RS,"dk"]]){if(!oui||(FILTRE.size&&!FILTRE.has(cle)))continue;const d=l*(.6+1.3*j++)/z,da=d/((r0+r1)/2);secteur(r0+d,r1-d,a+da,b-da);trait(c,l*3,.22);trait(c,l,1)}}
  if(D.groupee){badges(D,monde,ecran);chemin_choisi(D,monde,ecran)}
  else for(let q=0;q<4;q++){monde();const a=q*Math.PI/2;for(let g=2;g<=gmax;g++){if(dansVide(g,a))continue;x.beginPath();x.moveTo(R[g-1]*Math.cos(a),R[g-1]*Math.sin(a));x.lineTo(R[g]*Math.cos(a),R[g]*Math.sin(a));trait("#02040c",3,1)}}
- // numéros de génération : centre = 0, parents = 1, posés sur le rayon qui va du centre du disque vers le milieu
- // de l'écran (à gauche quand ils coïncident), pour que chaque anneau visible garde son numéro, quel que soit le zoom.
+ // Tous les repères d'une vue partagent un même rayon. On choisit celui qui montre le plus
+ // de générations dans la partie libre de la fenêtre, sans utiliser les secteurs fermés.
  ecran();x.textAlign="center";x.textBaseline="middle";
- {const vx0=-W/2-px,vx1=W/2-px,vy0=-H/2-py,vy1=H/2-py,dans=(cx,cy)=>cx>vx0+14&&cx<vx1-14&&cy>vy0+10&&cy<vy1-10,
-  ac=Math.hypot(px+170,py)>20?Math.atan2(-py,-px):-Math.PI/2; // vue initiale : en haut, sur la séparation, pour ne masquer aucun nom
-  for(let g=1;g<=gmax;g++){const ep=(R[g]-R[g-1])*z;if(!(ep>=15||g%5==0||(ep>=8&&g%2==0)))continue;
-   // en vue regroupée, une case peut occuper le haut : le numéro se pose sur la séparation la plus proche
-   const ecart=a=>Math.abs(((a-ac)%TOUR+TOUR+Math.PI)%TOUR-Math.PI);
-   let bords=D.groupee?D.cases.filter(c=>c.g===g).map(c=>c.a):[];
-   if(vides.length&&(bords.length?bords:[ac]).some(a=>dansVide(g,a)))bords=D.cases.filter(c=>c.g===g).map(c=>c.a).filter(a=>!dansVide(g,a));
-   const an=bords.length?bords.reduce((m,a)=>ecart(a)<ecart(m)?a:m):ac;if(dansVide(g,an))continue;
-   const rm=(R[g-1]+R[g])/2*z,txt=String(g),tn=Math.min(24,Math.max(10.5,ep*.15));x.font="500 "+tn+"px "+F;const w=x.measureText(txt).width+8,pts=[];
-   pts.push([rm*Math.cos(an),rm*Math.sin(an)]);
-   for(const [cx,cy] of pts){if(!dans(cx,cy))continue;
-    x.fillStyle="#02040cee";x.fillRect(cx-w/2,cy-tn*.75,w,tn*1.5);x.strokeStyle=CYAN;x.globalAlpha=.55;x.lineWidth=1;x.strokeRect(cx-w/2,cy-tn*.75,w,tn*1.5);x.globalAlpha=1;
-    x.fillStyle="#a9bdce";x.fillText(txt,cx,cy+.5)}}}
+ {const tour=2*Math.PI,centreX=W/2+px,centreY=H/2+py,
+  panneau=document.getElementById("side")?.getBoundingClientRect(),
+  droite=panneau&&panneau.width&&panneau.left>W*.4?panneau.left:W,
+  x0=22-centreX,x1=droite-22-centreX,y0=20-centreY,y1=H-20-centreY,
+  normaliser=a=>((a%tour)+tour)%tour,
+  vise=Math.hypot(px+170,py)>20?Math.atan2((y0+y1)/2,(x0+x1)/2):-Math.PI/2,
+  admis=(g,a)=>!dansVide(g,a), anneaux=[], limites=[0,tour];
+  for(let g=1;g<=gmax;g++){
+   const ep=(R[g]-R[g-1])*z;
+   if(!(ep>=15||g%5===0||(ep>=8&&g%2===0)))continue;
+   const rm=(R[g-1]+R[g])*z/2;
+   if(!rm)continue;
+   anneaux.push({g,rm,t:Math.min(24,Math.max(10.5,ep*.15))});
+   for(const u of [x0/rm,x1/rm])if(Math.abs(u)<1){const a=Math.acos(u);limites.push(a,tour-a)}
+   for(const v of [y0/rm,y1/rm])if(Math.abs(v)<1){const a=Math.asin(v);limites.push(normaliser(a),normaliser(Math.PI-a))}
+  }
+  limites.sort((a,b)=>a-b);
+  const candidats=[vise];
+  for(let i=1;i<limites.length;i++)candidats.push((limites[i-1]+limites[i])/2);
+  let retenus=[],ecart=Infinity;
+  for(const a of candidats){
+   const u=Math.cos(a),v=Math.sin(a),positions=[];
+   for(const anneau of anneaux){
+    const {g,rm}=anneau,cx=rm*u,cy=rm*v;
+    if(cx>x0&&cx<x1&&cy>y0&&cy<y1&&admis(g,a))positions.push({...anneau,cx,cy});
+   }
+   const distance=Math.abs(Math.atan2(Math.sin(a-vise),Math.cos(a-vise)));
+   if(positions.length>retenus.length||(positions.length===retenus.length&&distance<ecart)){
+    retenus=positions;ecart=distance;
+   }
+  }
+  for(const {g,t,cx,cy} of retenus){
+   const txt=String(g);x.font="500 "+t+"px "+F;const w=x.measureText(txt).width+8;
+   x.fillStyle="#02040cee";x.fillRect(cx-w/2,cy-t*.75,w,t*1.5);
+   x.strokeStyle=CYAN;x.globalAlpha=.55;x.lineWidth=1;x.strokeRect(cx-w/2,cy-t*.75,w,t*1.5);
+   x.globalAlpha=1;x.fillStyle="#a9bdce";x.fillText(txt,cx,cy+.5);
+  }
+ }
  monde();x.beginPath();courbe(R[0],0,2*Math.PI);x.fillStyle="#04102a";x.fill();
  if(actifFiltres()){const i=CASE.get(1);if(!retenuFiltres(1,i))att=.13;else{x.fillStyle=(FILTRE.has("dk")&&enquete(1).dk?RS:FILTRE.has("pr")&&enquete(1).pr?OR:CYAN)+"55";x.fill()}}
  x.globalAlpha=att;trait(CYAN,5,.2);trait(TRAIT,1.5,1);
