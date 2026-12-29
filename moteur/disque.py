@@ -112,23 +112,109 @@ def mentions(personne, famille):
     return personne.setdefault("mentions", {}).setdefault(famille, {})
 
 
+# --- Lecture des octets ------------------------------------------------------
+
+SUITE_CONC = re.compile(rb"[ \t]*\d+[ \t]+CONC ?")
+# Une valeur continuée : le texte qui suit « CONC » et son unique espace se colle à la ligne précédente.
+SUITE_TEXTE = re.compile(r"^[ \t]*\d+[ \t]+CONC(?: (.*))?$")
+
+
+class Illisible(ValueError):
+    """Fichier dont le codage ne peut pas être établi. `ligne` : première ligne en cause d'un fichier UTF-8 ;
+    None : fichier UTF-16 mal formé."""
+
+    def __init__(self, ligne=None):
+        super().__init__(ligne)
+        self.ligne = ligne
+
+
+def manque(corps):
+    """Nombre d'octets qui manquent au dernier caractère UTF-8 de `corps`."""
+    for k in range(1, min(3, len(corps)) + 1):
+        o = corps[-k]
+        if o & 0xC0 != 0x80:
+            n = 2 if 0xC2 <= o <= 0xDF else 3 if 0xE0 <= o <= 0xEF else 4 if 0xF0 <= o <= 0xF4 else 0
+            return max(n - k, 0)
+    return 0
+
+
+def recoller_conc(lignes):
+    """Rend leur caractère entier aux lignes qu'un logiciel a coupées au milieu avant un CONC.
+
+    Seuls les octets de ce caractère changent de ligne ; le GEDCOM sur le disque n'est pas modifié."""
+    lignes = list(lignes)
+    for i in range(len(lignes)):
+        corps = lignes[i].rstrip(b"\r\n")
+        reste, fin, j = manque(corps), lignes[i][len(corps):], i + 1
+        while reste and j < len(lignes):
+            suite = lignes[j].rstrip(b"\r\n")
+            m = SUITE_CONC.match(suite)
+            if not m:
+                break
+            valeur, pris = suite[m.end():], 0
+            while pris < min(reste, len(valeur)) and valeur[pris] & 0xC0 == 0x80:
+                pris += 1
+            corps, reste = corps + valeur[:pris], reste - pris
+            lignes[j] = suite[:m.end()] + valeur[pris:] + lignes[j][len(suite):]
+            if valeur[pris:]:
+                break
+            j += 1
+        lignes[i] = corps + fin
+    return lignes
+
+
+def valeurs_entieres(texte):
+    """Lignes du GEDCOM, chaque suite CONC recollée à la valeur qu'elle continue."""
+    lignes = []
+    for ligne in texte.splitlines():
+        suite = SUITE_TEXTE.match(ligne)
+        if suite and lignes:
+            lignes[-1] += suite[1] or ""
+        else:
+            lignes.append(ligne)
+    return lignes
+
+
+def lire_texte(brut):
+    """Texte d'un GEDCOM. Un fichier qui a un BOM ou se déclare en UTF-8 n'est jamais relu dans un autre codage.
+
+    Le repli Windows-1252 (Latin-1 pour les cinq octets qu'il ne définit pas) ne vaut que sans BOM : pour un
+    autre codage déclaré (ANSI...), ou sans déclaration quand aucun caractère n'est en UTF-8."""
+    if brut[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        try:
+            return brut.decode("utf-16")
+        except UnicodeError:
+            raise Illisible() from None
+    bom = brut.startswith(b"\xef\xbb\xbf")
+    corps = brut[3:] if bom else brut
+    lignes = recoller_conc(corps.splitlines(keepends=True))
+    try:
+        return b"".join(lignes).decode("utf-8")
+    except UnicodeError:
+        pass
+    declare = re.search(rb"(?:^|[\r\n])[ \t]*1 CHAR[ \t]+([\w-]+)", corps)
+    if (bom or declare and declare[1].upper() in (b"UTF-8", b"UTF8", b"UNICODE")
+            or not declare and not corps.decode("utf-8", "ignore").isascii()):
+        for n, ligne in enumerate(lignes, 1):
+            try:
+                ligne.decode("utf-8")
+            except UnicodeError:
+                raise Illisible(n) from None
+    try:
+        return corps.decode("cp1252")
+    except UnicodeError:
+        return corps.decode("latin-1")
+
+
 def analyser(chemin):
     """(personnes, familles) telles qu'écrites, chaque personne avec ses mentions de filiation par famille."""
-    brut = chemin.read_bytes()
-    for codage in ("utf-8-sig", "utf-16" if brut[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", "cp1252"):
-        try:
-            texte = brut.decode(codage)
-            break
-        except UnicodeError:
-            continue
-    else:
-        texte = brut.decode("latin-1")
+    texte = lire_texte(chemin.read_bytes())
     personnes, familles, cur, ev = {}, {}, None, None
     detail = ""
     atteste = filiation = role_lien = None
     # Niveaux des lieux déclarés par le fichier (HEAD.PLAC.FORM) ou par le lieu lui-même (PLAC.FORM).
     entete, forme_entete, lieu_de = False, "", None
-    for ligne in texte.splitlines():
+    for ligne in valeurs_entieres(texte):
         m = re.match(r"^\s*(\d+) (@[^@]+@ )?(\w+) ?(.*)$", ligne)
         if not m:
             continue
@@ -545,7 +631,10 @@ def lister(trouves):
 
 
 def personnes_du_gedcom(chemin):
-    personnes = lire_gedcom(chemin)
+    try:
+        personnes = lire_gedcom(chemin)
+    except Illisible as e:
+        sys.exit(tr("bad_encoding" if e.ligne else "bad_utf16", file=chemin.name, line=e.ligne))
     if not personnes:
         sys.exit(tr("empty_gedcom", file=chemin.name))
     return personnes

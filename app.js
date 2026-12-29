@@ -55,7 +55,7 @@ async function ouvrir(octets) {
   quitterArbre();
   const r = await demander("ouvrir", { octets });
   occuper(false);
-  if (r.erreur) return dire(r.erreur);
+  if (r.erreur) return dire(r.erreur, r);
   $("centre").hidden = false;
   dire("lu", { total: r.total });
 }

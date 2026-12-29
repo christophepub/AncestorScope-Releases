@@ -21,7 +21,9 @@
     "titre": "Explorez votre arbre",
     "telecharger_mac": "Télécharger pour Mac",
     "telecharger_windows": "Télécharger pour Windows",
-    "ouvrir_local": "Ouvrez le fichier téléchargé par double-clic. Aucun logiciel à installer."
+    "ouvrir_local": "Ouvrez le fichier téléchargé par double-clic. Aucun logiciel à installer.",
+    "encodage": "Caractère illisible à la ligne {ligne} : ce fichier doit être en UTF-8 mais ne l'est pas partout. Exportez-le à nouveau en UTF-8.",
+    "utf16": "Fichier UTF-16 illisible (incomplet ou abîmé). Exportez-le à nouveau."
   },
   "en": {
     "prototype": "Pilot",
@@ -45,6 +47,8 @@
     "titre": "Explore your family tree",
     "telecharger_mac": "Download for Mac",
     "telecharger_windows": "Download for Windows",
-    "ouvrir_local": "Double-click the downloaded file. No software to install."
+    "ouvrir_local": "Double-click the downloaded file. No software to install.",
+    "encodage": "Unreadable character on line {ligne}: this file should be UTF-8 but is not UTF-8 throughout. Export it again as UTF-8.",
+    "utf16": "Unreadable UTF-16 file (incomplete or damaged). Export it again."
   }
 }

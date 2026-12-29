@@ -175,72 +175,97 @@ function dessiner(o){
 
  // Une case dont un chemin arrive par un ruban porte ses alertes à part, chemin par chemin.
  const aPart=c=>D&&(c.sosas.length>1||D.liens.some(l=>l.vers===c&&!l.commun));
+ const arrivantes=D?etat.jonctions(D):new Map(),bus=D?etat.familles(D):null;
+ // Flèche de filiation, du parent (rayon r1) vers l'enfant (r0).
+ const fleche=(m,r1,r0,coul,gras)=>{const h=r1-r0,u=Math.cos(m),v=Math.sin(m),p=Math.min(h*.4,2.6),haut=r1-h*.12,bas=r0+h*.12;
+  const pt=(r,l=0)=>[cx+r*u-l*v,cy+r*v+l*u];
+  forme([["M",...pt(haut)],["L",...pt(bas+p*.8)]],null,coul,fin*gras*1.5);
+  forme([["M",...pt(bas)],["L",...pt(bas+p,p*.65)],["L",...pt(bas+p,-p*.65)],["Z"]],coul)};
  for(const c of cases){const{s,sosas,i,g,a,b}=c,r0=R[g-1]*k,r1=R[g]*k;
   const prouve=i===undefined&&atteste(s);
   if(i===undefined&&!prouve&&ferme(s))continue;
-  const cache=masque(i),partage=sosas.length>1,num=D&&prouve?"S"+s:D&&i!==undefined?"S"+sosas.slice(0,4).join("·")+(partage&&sosas.length>4?"…":""):"";
+  const cache=masque(i),suivi=sosas.some(q=>etat.lignes.has(q)),entrees=arrivantes.get(c),base=bus?.bases.has(c)?r0+(r1-r0)*bus.bases.get(c):entrees?r0+(r1-r0)*etat.BANDE:r0;
   // Une personne masquée n'est jamais mise en avant par un filtre : ni sa date ni son statut ne doivent se deviner.
   const vide=i===undefined&&!prouve,surligne=vide&&etat.vide&&etat.retenu(s,i);
   // Parent encore à rechercher : contour habituel, estompé comme une case écartée par un filtre.
   const garde=vide?surligne:!etat.actif||(!cache&&(sosas.length?sosas:[s]).some(q=>etat.retenu(q,i))),att=garde?1:.2;
   const teinte=c=>melange(c,T.fond,att);
   const marque=i!==undefined&&o.marques&&!cache&&!aPart(c)?enquete(s):{};
-  let fond=surligne?T.vide:partage?T.partage:T.case;
+  let fond=surligne?T.vide:suivi?T.partage:T.case;
   if(etat.actif&&garde&&!vide)fond=T.choix;
-  forme(quartier(cx,cy,r0,r1,a,b),teinte(fond),teinte(partage?T.violet:T.trait),partage?fin*2:fin);
+  forme(quartier(cx,cy,r0,r1,a,b),teinte(fond),teinte(suivi?T.violet:T.trait),suivi?fin*2.5:fin);
   {const petit=Math.min(r1-r0,(b-a)*r0),l=Math.max(.2,Math.min(2.2*k*4,petit*.07));let j=0;
    for(const[oui,c,pointille]of[[marque.pr,T.pr,false],[marque.dk,T.dk,true]]){if(!oui)continue;const d=l*(.8+1.6*j++),da=d/((r0+r1)/2);
     const q=quartier(cx,cy,r0+d,r1-d,a+da,b-da);forme(q,null,teinte(c),l,pointille?[l*3,l*1.5]:undefined)}}
   if(vide)continue;
+  if(entrees)for(const l of entrees)if(l.commun&&!l.bus){const violet=l.sosas.some(q=>etat.lignes.has(q));
+   if(violet)forme(arc([],cx,cy,r0+fin*2,l.commun[0]+.006,l.commun[1]-.006,true),null,teinte(T.violet),fin*4);
+   fleche((l.commun[0]+l.commun[1])/2,base,r0,teinte(violet?T.violet:T.encre),violet?1.8:1)}
   const qc=prouve?INCONNU:i;
-  const m=(a+b)/2,rm=(r0+r1)/2,arcL=rm*(b-a),ep=r1-r0,an=annees(qc);
-  if(g<=4){const tp=ep*(num?.17:.19),place=rm*Math.min(b-a,Math.PI*1.8)*.9;
+  const m=(a+b)/2,rm=(base+r1)/2,arcL=rm*(b-a),ep=r1-base,an=annees(qc);
+  if(g<=4){const tp=ep*.19,place=rm*Math.min(b-a,Math.PI*1.8)*.9;
    const nom=ajuster(qc,tp,place);if(!nom&&!an)continue;
    if(tp<minimum){infos.omis++;continue}
-   const sens=Math.sin(m)>1e-9?-1:1,haut=(an?sens*tp*.65:0)-(num?sens*tp*.45:0);
+   const sens=Math.sin(m)>1e-9?-1:1,haut=an?sens*tp*.65:0;
    if(nom)surArc(nom.s,nom.taille,rm+haut,m,teinte(T.encre),place);
-   if(an)surArc(an,tp*.85,nom?rm+haut-sens*tp*1.3:rm,m,teinte(T.date||T.encre),place);
-   if(num)surArc(couper1(num,tp*.75,place),tp*.75,rm+haut+sens*tp*1.15,m,teinte(partage?T.sosa:T.doux),place);continue}
+   if(an)surArc(an,tp*.85,nom?rm+haut-sens*tp*1.3:rm,m,teinte(T.date||T.encre),place);continue}
   const travers=arcL>ep,long=(travers?Math.min(arcL,2*rm*Math.sin(Math.min(b-a,1.6)/2)):ep)*.92,haut=travers?ep:arcL,taille=Math.min(ep*.17,haut*.62);
-  if(o.noms==="masques"&&!prouve&&!masque(i)&&!an&&!num)continue;
+  if(o.noms==="masques"&&!prouve&&!masque(i)&&!an)continue;
   if(taille<minimum){infos.omis++;continue}
-  const deux=haut>taille*2.3&&!!an,trois=!!num&&haut>taille*3.5;let nom=ajuster(qc,taille,long);
-  // Sans place pour une troisième ligne, les numéros précèdent le nom.
-  if(num&&!trois)nom={s:couper1(nom?num+" "+nom.s:num,nom?nom.taille:taille,long),taille:nom?nom.taille:taille};
+  const deux=haut>taille*2.3&&!!an,nom=ajuster(qc,taille,long);
   let q=m;if(travers)q+=Math.sin(m)>0?-Math.PI/2:Math.PI/2;else if(Math.cos(m)<0)q+=Math.PI;
   const x=cx+rm*Math.cos(m),y=cy+rm*Math.sin(m),dec=(s,d,tp,c)=>{noter(tp);texte(s,tp,x-Math.sin(q)*d,y+Math.cos(q)*d,q,teinte(c))};
-  const lignes=[trois&&[couper1(num,taille,long),taille,partage?T.sosa:T.doux],nom&&[nom.s,nom.taille,T.encre],an&&(deux||!nom)&&[an,taille,T.date||T.doux]].filter(Boolean);
+  const lignes=[nom&&[nom.s,nom.taille,T.encre],an&&(deux||!nom)&&[an,taille,T.date||T.doux]].filter(Boolean);
   lignes.forEach(([s,tp,c],j)=>dec(s,(j-(lignes.length-1)/2)*1.2*taille,tp,c))}
  // Implexes : les chemins restés éloignés rejoignent la case unique par un ruban (même tracé qu'à l'écran).
  const arrivees=new Map();
- if(D){let n=0;const libelles=[];for(const l of D.liens){if(l.commun||!l.vers)continue;
-   const{de,vers,sosas}=l,ep=R[vers.g]-R[vers.g-1],att=etat.actif&&!sosas.some(q=>etat.retenu(q,vers.i))?.25:1;
-   const large=Math.max(.5,ep*k*.1),trace=etat.trajet(de,vers,n++,vides.length&&dansVide,G,1/k,(large/2+1)/k);
-   const{ma,mb}=trace;arrivees.set(l,mb);
-   const depart=trace.depart*k,piste=trace.piste*k,fin2=trace.fin*k;
+ if(D){const traces=etat.routes(D,vides.length&&dansVide,G,1/k),libelles=[];
+  for(const c of traces){const{l,ma,mb}=c,{sosas,vers}=l,att=etat.actif&&!sosas.some(q=>etat.retenu(q,vers.i))?.25:1;
+   arrivees.set(l,mb);
+   const depart=c.depart*k,piste=c.piste*k,fin2=c.fin*k,gros=Math.max(.35,c.hw*2*k);
    const d=arc([["M",cx+depart*Math.cos(ma),cy+depart*Math.sin(ma)]],cx,cy,piste,ma,mb,false);d.push(["L",cx+fin2*Math.cos(mb),cy+fin2*Math.sin(mb)]);
-   const gros=Math.max(.5,ep*k*.1);
-   forme(d,null,melange(T.implexe,T.fond,.55*att),gros);forme(d,null,melange(T.ruban,T.fond,att),fin);
-   for(const[r,q]of[[depart,ma],[fin2,mb]])forme(cercle(cx+r*Math.cos(q),cy+r*Math.sin(q),gros*.6),melange(T.ruban,T.fond,att));
-   const txt=t("x_implex")+" · S"+sosas.join("·"),taille=Math.max(minimum,Math.min(ep*k*.11,gros*1.3)),m=(ma+mb)/2,place=Math.abs(mb-ma)*piste;
-   libelles.push([txt,taille,place>largeur(txt,taille)*1.1?piste:piste+taille*1.2,m,Math.max(place,largeur(txt,taille))])}
-  // Libellés posés après tous les rubans, sur un fond qui interrompt les traits.
-  for(const[txt,taille,r,m,place]of libelles){const demi=(largeur(txt,taille)/2+taille*.4)/r;
-   forme(quartier(cx,cy,r-taille*.7,r+taille*.7,m-demi,m+demi),T.fond);surArc(txt,taille,r,m,T.encre,place)}
+   const suivi=sosas.some(q=>etat.lignes.has(q));
+   forme(d,null,melange(suivi?T.implexe:T.trait,T.fond,.55*att),gros);forme(d,null,melange(T.ruban,T.fond,att),Math.min(fin,gros*.35));
+   forme(cercle(cx+depart*Math.cos(ma),cy+depart*Math.sin(ma),gros*.6),melange(T.ruban,T.fond,att));
+   {const u=Math.cos(mb),v=Math.sin(mb),p=gros*1.7,r=fin2-p*.5,pt=(q,w)=>[cx+q*u-w*v,cy+q*v+w*u];
+    forme([["M",...pt(r,0)],["L",...pt(r+p,p*.55)],["L",...pt(r+p,-p*.55)],["Z"]],melange(T.ruban,T.fond,att))}}
+  // Libellés posés après tous les rubans, sur un fond qui interrompt leur propre trait.
+  for(const c of traces){const txt=t("x_implex"),taille=Math.max(minimum,Math.min(c.hw*2*k*1.2,3.5*u)),long=largeur(txt,taille)+taille*.8,p=c.libelle(long/k,taille*.6/k);
+   if(!p){infos.omis++;continue}
+   const r=p.r*k,demi=long/r/2;forme(quartier(cx,cy,r-taille*.6,r+taille*.6,p.m-demi,p.m+demi),T.fond);surArc(txt,taille,r,p.m,T.encre,long)}
   // Alerte limitée au chemin concerné : numéro(s), ★ prioritaire, ! à vérifier.
   if(o.marques)for(const c of D.cases){if(!c.sosas.length||!aPart(c)||masque(c.i))continue;
    const entrees=D.liens.filter(l=>l.vers===c),libres=c.sosas.filter(q=>!entrees.some(l=>l.sosas.includes(q)));
    for(const l of[...entrees,...libres.map(q=>({sosas:[q]}))]){
     const vus=l.sosas.filter(q=>{const e=enquete(q);return(e.pr||e.dk)&&!etat.clos(q,c.i)&&(!etat.actif||etat.retenu(q,c.i))});if(!vus.length)continue;
     const pr=vus.some(q=>enquete(q).pr),dk=vus.some(q=>enquete(q).dk),[a,b]=l.commun||[c.a,c.b],m=arrivees.has(l)?arrivees.get(l):(a+b)/2;
-    const r0=R[c.g-1]*k,ep=R[c.g]*k-r0,coul=dk?T.dk:T.pr,txt="S"+vus.join("·")+" "+(pr?"★":"")+(dk?"!":""),taille=Math.max(minimum,Math.min(ep*.11,3.5*u));
-    if(l.commun)forme(arc([],cx,cy,r0+fin*3,a+.012,b-.012,true),null,coul,fin*4,dk?[fin*12,fin*6]:undefined);
+    const r0=R[c.g-1]*k,ep=R[c.g]*k-r0,coul=dk?T.dk:T.pr,txt=(pr?"★":"")+(dk?"!":""),taille=Math.max(minimum,Math.min(ep*.11,3.5*u));
+    if(l.commun&&!l.bus)forme(arc([],cx,cy,r0+fin*3,a+.012,b-.012,true),null,coul,fin*4,dk?[fin*12,fin*6]:undefined);
     const r=r0+taille*.85+fin*3,w=(largeur(txt,taille)+taille*.6)/2,h=taille*.75;
     // Sur une jonction directe, l'étiquette se range vers un bord pour laisser lire les numéros de la case.
     const am=l.commun?Math.min(m,a+(w+fin*4)/r):m,q=am+(Math.sin(am)>1e-9?-1:1)*Math.PI/2,x=cx+r*Math.cos(am),y=cy+r*Math.sin(am);
     const coin=(dx,dy)=>[x+dx*Math.cos(q)-dy*Math.sin(q),y+dx*Math.sin(q)+dy*Math.cos(q)];
     forme([["M",...coin(-w,-h)],["L",...coin(w,-h)],["L",...coin(w,h)],["L",...coin(-w,h)],["Z"]],T.fond,coul,fin*3);
     noter(taille);texte(txt,taille,x,y,q,T.encre)}}}
+ // Bus des couples communs, même géométrie qu’à l’écran.
+ if(bus)for(const f of bus){
+  const pt=(r,a)=>[cx+r*k*Math.cos(a),cy+r*k*Math.sin(a)];
+  const force=e=>etat.actif&&!e.liens.some(l=>l.sosas.some(q=>etat.retenu(q,l.vers.i)))?.25:1,suit=e=>e.liens.some(l=>l.sosas.some(q=>etat.lignes.has(q)));
+  const w=fin*3,trace=(d,c,fort,a)=>{forme(d,null,melange(c,T.fond,.25*a),w*(fort?4:3));forme(d,null,melange(c,T.fond,a),w*(fort?1.6:1))};
+  const rayon=s=>[["M",...pt(s.r0,s.a)],...s.ponts.flatMap(q=>{const h=f.pont,d=1.33*h/q;
+    return[["L",...pt(q-h,s.a)],["C",...pt(q-h,s.a+d),...pt(q+h,s.a+d),...pt(q+h,s.a)]]}),["L",...pt(s.r1,s.a)]],courbe=(a,b)=>arc([],cx,cy,f.r*k,a,b,true);
+  const noeud=(r,a,c)=>{const d=Math.max(.7,fin*3.2),[X,Y]=pt(r,a),u=Math.cos(a),v=Math.sin(a),q=(i,j)=>[X+i*u-j*v,Y+i*v+j*u];
+   forme([["M",...q(-d,-d)],["L",...q(d,-d)],["L",...q(d,d)],["L",...q(-d,d)],["Z"]],T.fond,c,fin*1.5)};
+  const fort=Math.max(...f.enfants.map(force)),base=melange(T.trait,T.fond,fort);
+  for(const s of f.raccords)trace(rayon(s),T.trait,0,fort);
+  trace(courbe(f.lo,f.hi),T.trait,0,fort);
+  for(const e of f.enfants){const o=force(e),c=suit(e)?T.violet:T.trait;
+   if(suit(e))for(const s of f.raccords){trace(rayon(s),T.violet,1,o);trace(courbe(Math.min(s.a,e.a),Math.max(s.a,e.a)),T.violet,1,o)}
+   trace(rayon(e.seg),c,suit(e),o);
+   const p=Math.min(3,Math.abs(f.r-e.bout)*k*.7)/k;
+   forme([["M",...pt(e.bout,e.a)],["L",...pt(e.bout+p,e.a+p*.6/e.bout)],["L",...pt(e.bout+p,e.a-p*.6/e.bout)],["Z"]],melange(c,T.fond,o));
+   noeud(f.r,e.a,melange(c,T.fond,o))}
+  for(const a of f.montants){noeud(f.r,a,base);noeud(f.haut,a,base)}}
  // Repères : limites de génération, séparations des quatre grands-parents, numéros, centre.
  if(!branche){for(let g=1;g<=G;g++)for(const[a,b]of etat.hors(vides.filter(c=>c.g===g||c.g===g+1)))
    forme(arc([],cx,cy,R[g]*k,a,b,true),null,T.trait,g%5?fin:fin*2);

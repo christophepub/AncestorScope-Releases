@@ -16,6 +16,8 @@ def ouvrir(octets):
     f.write_bytes(bytes(octets.to_py() if hasattr(octets, "to_py") else octets))
     try:
         personnes = disque.lire_gedcom(f)
+    except disque.Illisible as e:
+        return json.dumps({"erreur": "encodage" if e.ligne else "utf16", "ligne": e.ligne})
     finally:
         f.unlink()
     # Masqués : les vivants et les fiches restreintes, comme sur le disque.

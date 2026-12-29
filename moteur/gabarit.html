@@ -321,6 +321,72 @@ function anneau(P,prec,g,inverse){const unites=[];
   for(const t of doubles){const g2=garde.get(t.k);
    unites.forEach((u,n)=>{const m=(u.a+u.b)/2,dans=v=>((m-v.a)%TOUR+TOUR)%TOUR<v.b-v.a+EPS;if(u.p&&u.p.includes(t.k)&&!dans(g2))ecartes.add(n+":"+t.k)})}
  }}
+// Filtre « Implexes » : des parents communs, les deux lignes qui descendent jusqu'à l'enfant où elles se réunissent.
+// Un couple commun est celui dont les deux enfants sont des personnes différentes : au-dessus, les chemins ne
+// divergent plus et rien n'est marqué. Renvoie les numéros Sosa des deux lignes, point de réunion compris.
+let IMPLEXES=false,memoLignes={};
+function lignesImplexe(){if(!IMPLEXES)return new Set();
+ const cle=[...BASCULE]+"/"+CASE.get(1);if(memoLignes.cle===cle)return memoLignes.l;
+ const positions=new Map(),l=new Set();
+ for(const s of CASE.keys()){const k=identite(s);(positions.get(k)||positions.set(k,[]).get(k)).push(s)}
+ for(const sosas of positions.values())for(const p of sosas)for(const q of sosas){
+  if(p>=q||p<2||q<2||identite(p>>1)===identite(q>>1))continue;
+  let a=p,b=q;while(a!==b){if(a>b)a>>=1;else b>>=1}
+  for(const d of [p,q])for(let s=d;s>=a;s>>=1)l.add(s)}
+ memoLignes={cle,l};return l}
+// Part de l'anneau, côté enfants, réservée aux flèches dans la case où plusieurs filiations arrivent.
+const BANDE=.27;
+const jonctions=D=>{const n=new Map();for(const l of D.liens)if(l.vers){const e=n.get(l.vers)||[];e.push(l);n.set(l.vers,e)}
+ return new Map([...n].filter(([k,e])=>k.i!==undefined&&e.length>1))};
+// Bus d’un couple commun : quand au moins deux enfants du disque ont exactement ces deux mêmes parents, les deux
+// cases du couple rejoignent un même segment transversal, d’où part une flèche vers chaque enfant. Un seul parent
+// commun ne fait jamais de bus : le segment ferait lire une filiation qui n’existe pas.
+// Toutes les flèches pointent vers le centre, comme le temps qui descend du couple vers ses enfants. ENTREE :
+// profondeur dans la case d’un enfant situé plus près du centre (au-dessus du nom). Hauteurs des segments, en part
+// de l’anneau du couple : PISTE du premier, ECART entre deux bus voisins.
+const ENTREE=.17,PISTE=.12,PISTE_MEME=.22,ECART=.13;
+const tourne=(a,b,c,d)=>[-TOUR,0,TOUR].some(n=>Math.min(b,d+n)>Math.max(a,c+n));
+function familles(D){if(D.bus)return D.bus;
+ const enfants=new Map(),couples=new Map();
+ for(const l of D.liens)if(l.vers&&l.de.g){const e=enfants.get(l.de)||[];e.push(l);enfants.set(l.de,e)}
+ // un enfant dessiné plus loin du centre que ses parents garde ses rubans : aucune flèche centripète ne l’atteint
+ for(const[c,liens]of enfants){if(liens.length!==2||liens[0].vers===liens[1].vers||liens[0].vers.g!==liens[1].vers.g||c.g>liens[0].vers.g)continue;
+  const parents=liens.map(l=>l.vers).sort((p,q)=>p.a-q.a),cle=parents.map(p=>p.a+"/"+p.g).join();
+  (couples.get(cle)||couples.set(cle,{parents,enfants:[]}).get(cle)).enfants.push({c,liens})}
+ const res=[],bases=new Map();
+ for(const f of couples.values()){if(f.enfants.length<2)continue;
+  const gp=f.parents[0].g,pres=(a,ref)=>{while(a-ref>Math.PI)a-=TOUR;while(ref-a>Math.PI)a+=TOUR;return a};
+  const ref=(f.parents[0].a+f.parents[0].b)/2;
+  // les raccords du couple se rapprochent l’un de l’autre, les flèches s’écartent : chaque jonction se voit,
+  // et aucune flèche ne passe sous le repère d’alerte, posé au milieu de la case
+  const milieux=f.parents.map(p=>pres((p.a+p.b)/2,ref)),centre=(milieux[0]+milieux[1])/2;
+  f.montants=f.parents.map((p,j)=>milieux[j]+Math.sign(centre-milieux[j])*(p.b-p.a)*.18);
+  for(const e of f.enfants){const c=e.c,d=Math.min((c.b-c.a)*.12,.05);
+   let a=pres((c.a+c.b)/2,centre);
+   // plus loin que l’anneau voisin, la descente longe le bord de la case : elle évite les noms intermédiaires
+   if(c.g<gp-1)a+=(a<centre?1:-1)*((c.b-c.a)/2-d);
+   else a+=(a<centre?-1:1)*(c.b-c.a)*.2;
+   e.a=a;e.liens.forEach(l=>l.bus=true)}
+  const angles=[...f.montants,...f.enfants.map(e=>e.a)];f.lo=Math.min(...angles);f.hi=Math.max(...angles);f.gp=gp;res.push(f)}
+ // Une piste par bus voisin ; parmi les pistes libres, celle qui demande le moins de croisements.
+ const memes=new Set(res.filter(f=>f.enfants.some(e=>e.c.g===f.gp)).map(f=>f.gp)),dans=(a,f)=>tourne(f.lo,f.hi,a-1e-6,a+1e-6);
+ const descentes=f=>f.enfants.map(e=>e.a),poses=[];
+ for(const f of res){const voisins=poses.filter(o=>o.gp===f.gp&&tourne(f.lo,f.hi,o.lo,o.hi));let moins=Infinity;
+  for(let t=0;t<=voisins.length;t++){if(voisins.some(o=>o.piste===t))continue;let n=0;
+   for(const o of voisins){const[haut,bas]=t>o.piste?[f,o]:[o,f];
+    n+=descentes(haut).filter(a=>dans(a,bas)).length+bas.montants.filter(a=>dans(a,haut)).length}
+   if(n<moins){moins=n;f.piste=t}}
+  poses.push(f)}
+ for(const f of res){const r0=R[f.gp-1],ep=R[f.gp]-r0,debut=memes.has(f.gp)?PISTE_MEME:PISTE,
+   haut=Math.max(BANDE,debut+ECART*Math.max(...res.filter(o=>o.gp===f.gp).map(o=>o.piste))+.14);
+  f.r=r0+ep*(debut+ECART*f.piste);f.haut=r0+ep*haut;f.pont=ep*.05;
+  for(const e of f.enfants){const c=e.c;e.bout=c.g<f.gp?R[c.g]-(R[c.g]-R[c.g-1])*ENTREE:r0+ep*.04}
+  for(const k of D.cases)if(k.g===f.gp&&tourne(f.lo,f.hi,k.a,k.b))bases.set(k,haut)}
+ // Segments radiaux, et les segments d’autres bus qu’ils enjambent : le saut dit qu’il n’y a pas de contact.
+ for(const f of res){const seg=(a,r0,r1)=>({a,r0,r1,ponts:res.filter(o=>o!==f&&o.r>r0+1e-6&&o.r<r1-1e-6&&dans(a,o)).map(o=>o.r).sort((u,v)=>u-v)});
+  f.raccords=f.montants.map(a=>seg(a,f.r,f.haut));
+  for(const e of f.enfants)e.seg=seg(e.a,Math.min(f.r,e.bout),Math.max(f.r,e.bout))}
+ res.bases=bases;return D.bus=res}
 // arcs restants du cercle une fois retirés les secteurs donnés
 function hors(secteurs){if(!secteurs.length)return[[0,TOUR]];const l=[];
  for(const k of secteurs){const a=(k.a%TOUR+TOUR)%TOUR,b=a+k.b-k.a;if(b>TOUR){l.push([a,TOUR],[0,b-TOUR])}else l.push([a,b])}
@@ -377,7 +443,7 @@ sosaPoint=(g,angle)=>{const d=disposition(),a=DEBUT+angle,dans=(u,v)=>((a-u)%TOU
 cheminsFiche=s=>{const i=CASE.get(s),l=[...CASE].filter(([,j])=>j===i).map(([q])=>q).sort((a,b)=>a-b);if(l.length<2)return"";
  return `<p class="d">${esc(t("implex_paths",{n:l.length}))}</p>`+l.map(q=>`<a data-s="${q}">${q===s?"▸ ":""}S${q} ${enquete(q).dk?"🔴":""}${enquete(q).pr?"🟠":""} <span class="d">${esc(chaine(q))}${prof(q)>gmax?" · "+esc(t("implex_beyond")):""}</span></a>`).join("")};
 const chaine=s=>{const l=[];for(let a=s;a;a>>=1)l.unshift("S"+a);return l.join(" › ")};
-function vue(){const oui=implexe();$("bloc-vue").hidden=!oui;$("vue").value=VUE;
+function vue(){const oui=implexe();$("bloc-vue").hidden=!oui;$("bloc-implexes").hidden=!oui;if(!oui&&IMPLEXES){IMPLEXES=false;$("bloc-implexes").querySelector("input").checked=false}$("vue").value=VUE;
  $("sens").textContent=t(groupee()?"hint_grouped":"hint_layout")}
 $("vue").onchange=e=>{VUE=e.target.value;texteStats();draw()};
 // Statuts d'une case partagée : l'alerte reste sur le chemin concerné, jamais sur toute la personne.
@@ -387,56 +453,112 @@ function badges(D,monde,ecran){for(const k of D.cases){if(!k.sosas.length||(k.so
   const dk=vus.some(s=>enquete(s).dk)&&(!FILTRE.size||FILTRE.has("dk")),pr=vus.some(s=>enquete(s).pr)&&(!FILTRE.size||FILTRE.has("pr"));if(!dk&&!pr)continue;
   const[a,b]=l.commun||[k.a,k.b],m=l.vers&&!l.commun?l.arrivee:(a+b)/2,r0=R[k.g-1],coul=dk?RS:OR,sig=(pr?"★":"")+(dk?"!":"");
   monde();if(l.commun){x.beginPath();courbe(r0+3/z,a+.012,b-.012);trait(coul,8,.25);trait(coul,3,1)}
-  ecran();const txt="S"+vus.join("·")+" "+sig,taille=Math.max(9,Math.min(13,(R[k.g]-r0)*z*.16)),r=r0*z+taille*1.1;if((R[k.g]-r0)*z<14)continue;
-  x.save();x.translate(r*Math.cos(m),r*Math.sin(m));x.rotate(m+(Math.sin(m)>1e-9?-1:1)*Math.PI/2);x.font="700 "+taille+"px "+F;const w=x.measureText(txt).width+8;
+  ecran();const txt=sig,taille=Math.max(9,Math.min(13,(R[k.g]-r0)*z*.16)),r=r0*z+taille*1.1;if((R[k.g]-r0)*z<14)continue;
+  // à côté de la flèche, dans la bande intérieure
+  const am=l.vers&&l.commun?m-Math.min((b-a)*.3,taille*1.8/r):m;
+  x.save();x.translate(r*Math.cos(am),r*Math.sin(am));x.rotate(am+(Math.sin(am)>1e-9?-1:1)*Math.PI/2);x.font="700 "+taille+"px "+F;const w=x.measureText(txt).width+8;
   x.fillStyle=coul;x.fillRect(-w/2,-taille*.75,w,taille*1.5);x.fillStyle="#04102a";x.textAlign="center";x.textBaseline="middle";x.fillText(txt,0,.5);x.restore()}}}
-// Case partagée : seul le chemin choisi par la recherche est nommé, sur son entrée.
+// Case partagée : le chemin choisi par la recherche est marqué sur son entrée ; son numéro est dans la fiche.
 function chemin_choisi(D,monde,ecran){const s=RECHERCHE.mots.length?RECHERCHE.sosa:0,k=s&&D.cases.find(c=>c.sosas.length>1&&c.sosas.includes(s));if(!k||!retenu(s,k.i))return;
- const l=D.liens.find(l=>l.vers===k&&l.sosas.includes(s)),[a,b]=l?.commun||[k.a,k.b],m=l&&!l.commun?l.arrivee:(a+b)/2,r0=R[k.g-1],ep=(R[k.g]-r0)*z;
- monde();if(l?.commun){x.beginPath();courbe(r0+4/z,a+.012,b-.012);trait("#a9bdce",4,1)}
- ecran();const txt="▸ S"+s,taille=Math.max(9,Math.min(13,ep*.16)),r=R[k.g]*z-taille*1.1;
- x.save();x.translate(r*Math.cos(m),r*Math.sin(m));x.rotate(m+(Math.sin(m)>1e-9?-1:1)*Math.PI/2);x.font="700 "+taille+"px "+F;const w=x.measureText(txt).width+8;
- x.fillStyle="#a9bdce";x.fillRect(-w/2,-taille*.75,w,taille*1.5);x.fillStyle="#04102a";x.textAlign="center";x.textBaseline="middle";x.fillText(txt,0,.5);x.restore()}
+ const l=D.liens.find(l=>l.vers===k&&l.sosas.includes(s));if(!l?.commun||l.bus)return;
+ const[a,b]=l.commun,r0=R[k.g-1],h=(R[k.g]-r0)*BANDE;
+ monde();x.beginPath();courbe(r0+4/z,a+.012,b-.012);trait("#a9bdce",4,1);fleche((a+b)/2,r0+h,r0,"#a9bdce",2)}
+// Flèche de filiation, du parent (rayon r1) vers l'enfant (r0), en unités du disque.
+function fleche(m,r1,r0,coul,gras=1){const h=r1-r0;if(h*z<6)return;
+ const u=Math.cos(m),v=Math.sin(m),p=Math.min(h*.4,9/z),haut=r1-h*.12,bas=r0+h*.12,larg=p*.65;
+ x.beginPath();x.moveTo(haut*u,haut*v);x.lineTo(bas*u,bas*v);trait(coul,1.4*gras,.95);
+ x.beginPath();x.moveTo(bas*u,bas*v);x.lineTo((bas+p)*u-larg*v,(bas+p)*v+larg*u);x.lineTo((bas+p)*u+larg*v,(bas+p)*v-larg*u);x.closePath();x.fillStyle=coul;x.fill()}
 // Chemins que le placement n'a pas pu réunir : un ruban translucide vers la case unique.
-// Tracé d’un ruban, en unités du disque : une seule règle pour l’écran et l’export. « rang » alterne les pistes ;
-// « pas » est l’écart des points contrôlés, « marge » la demi-largeur à garder hors des secteurs fermés (#29).
-function trajet(de,vers,rang,dansVide,profondeur,pas,marge){
+// Tracé des rubans, en unités du disque : une seule règle pour l’écran et l’export. Chaque ruban prend une piste
+// libre : ni sur les flèches des jonctions, ni le long d’un autre ruban. Deux traits peuvent se croiser.
+// « pas » est l’écart des points contrôlés dans un secteur fermé (#29).
+const PISTES=[.07,-.06,-.14,-.22,.33];
+function routes(D,dansVide,profondeur,pas){
  const libre=(r,a,m)=>!dansVide||[-m,0,m].every(dr=>{const g=R.findIndex(v=>r+dr<v);return g<1||g>profondeur||[-m,0,m].every(da=>!dansVide(g,a+da/r))});
  const radial=(a,r0,r1,m)=>{for(let k=0,n=Math.ceil(Math.abs(r1-r0)/pas)+1;k<=n;k++)if(!libre(r0+(r1-r0)*k/n,a,m))return false;return true};
  const arc=(r,a,b,m)=>{for(let k=0,n=Math.ceil(Math.abs(b-a)*r/pas)+1;k<=n;k++)if(!libre(r,a+(b-a)*k/n,m))return false;return true};
- const ep=R[vers.g]-R[vers.g-1];
- let ma=(de.a+de.b)/2,mb=(vers.a+vers.b)/2;while(mb-ma>Math.PI)mb-=TOUR;while(ma-mb>Math.PI)mb+=TOUR;
- // le ruban aboutit au bord de la case le plus proche du départ
- const demi=(vers.b-vers.a)/2,recul=Math.min(demi*.45,.08),centre=mb;mb+=(ma<mb?-1:1)*(demi-recul);
- // la piste longe le bord entre deux générations, à l'écart des noms
- let depart=de.g?R[de.g]:R[0],piste=depart+ep*.11*(1+rang%3*.6);const fin=vers.g>de.g?R[vers.g-1]+ep*.16:R[vers.g]-ep*.16;
- // S'il couperait un secteur fermé, le ruban part de l'intérieur de la case, contourne par l'autre côté ou emprunte
- // une piste plus proche du centre. Le lien reste, le fond reste nu.
- if(dansVide&&!(radial(ma,depart,piste,marge)&&arc(piste,ma,mb,marge)&&radial(mb,piste,fin,marge))){
-  if(!libre(depart,ma,marge))depart-=marge*1.5;
-  const pistes=[piste];for(let g=Math.max(de.g,vers.g);g>=1;g--){const e=R[g]-R[g-1];pistes.push(R[g]-e*.2,R[g-1]+e*.2)}
-  const fins=[mb,mb<centre?centre+demi-recul:centre-demi+recul];
-  chercher:for(const p of pistes)for(const b0 of fins)for(const b of [b0,b0-Math.sign(b0-ma)*TOUR])
-   if(radial(ma,depart,p,marge)&&arc(p,ma,b,marge)&&radial(b,p,fin,marge)){piste=p;mb=b;break chercher}}
- return{ma,mb,depart,piste,fin,libre,arc:(r,a,b,m)=>arc(r,a,b,m)}}
+ const croise=(a,b,c,d)=>[-2,-1,0,1,2].some(n=>Math.min(b,d+n*TOUR)-Math.max(a,c+n*TOUR)>1e-9);
+ const epais=(r0,r1,s0,s1)=>Math.min(r0,r1)<Math.max(s0,s1)&&Math.max(r0,r1)>Math.min(s0,s1);
+ // places réservées à la flèche et au repère d’alerte de chaque entrée directe
+ const zones=[],jointes=jonctions(D);
+ for(const l of D.liens){const k=l.vers;if(l.bus||!l.commun||!k||(!jointes.has(k)&&k.sosas.length<2))continue;
+  const r0=R[k.g-1],e=R[k.g]-r0,h=e*BANDE,rr=r0+h/2,m=(l.commun[0]+l.commun[1])/2,d=l.commun[1]-l.commun[0];
+  zones.push({r0,r1:r0+h,a:m-Math.min(d*.3,.28*e/rr)-.1*e/rr,b:m+.1*e/rr})}
+ const arcs=[],rayons=[],libelles=[];
+ const gene=(c)=>{let n=0;const[a,b]=[Math.min(c.ma,c.mb),Math.max(c.ma,c.mb)],g=c.hw/c.piste,jambes=[[c.ma,c.depart,c.piste],[c.mb,c.piste,c.fin]];
+  for(const z2 of zones){if(croise(a-g,b+g,z2.a,z2.b)&&epais(c.piste-c.hw,c.piste+c.hw,z2.r0,z2.r1))n++;
+   for(const[q,r0,r1]of jambes)if(croise(q-c.hw/r0,q+c.hw/r0,z2.a,z2.b)&&epais(r0,r1,z2.r0,z2.r1))n++}
+  for(const o of arcs)if(croise(a-g,b+g,o.a,o.b)&&Math.abs(c.piste-o.r)<c.hw+o.hw+c.hw*.3)n++;
+  for(const[q,r0,r1]of jambes)for(const o of rayons){const s=c.hw+o.hw;if(croise(q-s/o.r1,q+s/o.r1,o.a,o.a+1e-6)&&epais(r0,r1,o.r0,o.r1))n++}
+  return n};
+ for(const f of familles(D)){arcs.push({a:f.lo,b:f.hi,r:f.r,hw:2,c:null});
+  for(const a of f.montants)rayons.push({a,r0:f.r,r1:f.haut,hw:2,c:null});
+  for(const e of f.enfants)rayons.push({a:e.a,r0:Math.min(f.r,e.bout),r1:Math.max(f.r,e.bout),hw:2,c:null})}
+ const res=[];
+ for(const l of D.liens){if(l.bus||l.commun||!l.vers)continue;const{de,vers}=l,ep=R[vers.g]-R[vers.g-1];
+  let ma=(de.a+de.b)/2,mb=(vers.a+vers.b)/2;while(mb-ma>Math.PI)mb-=TOUR;while(ma-mb>Math.PI)mb+=TOUR;
+  // le ruban aboutit au bord de la case le plus proche du départ
+  const demi=(vers.b-vers.a)/2,recul=Math.min(demi*.1,.04),centre=mb;mb+=(ma<mb?-1:1)*(demi-recul);
+  const fins=[mb,mb<centre?centre+demi-recul:centre-demi+recul],fin=R[vers.g-1]+ep*.16,depart=de.g?R[de.g]:R[0];
+  // la piste longe d’abord le bord extérieur de la case de départ, puis les autres limites de génération
+  const limites=[de.g];for(let g=Math.max(de.g,vers.g);g>=0;g--)if(g!==de.g)limites.push(g);
+  const pistes=limites.map(g=>{const k=Math.min(g,profondeur-1),e=R[k+1]-R[k];return PISTES.map(q=>({r:R[g]+q*e,hw:Math.min(e,ep)*.032})).filter(p=>p.r>R[0])});
+  let choix=null,moins=Infinity;
+  const essayer=(liste,sens)=>{for(const p of liste)for(const b0 of fins){const b=sens?b0-Math.sign(b0-ma||1)*TOUR:b0,
+     c={l,ma,mb:b,depart,piste:p.r,fin,hw:p.hw};
+    // un secteur fermé n’est jamais traversé, quitte à partir de l’intérieur de la case (#29)
+    if(dansVide){const m=c.hw+3*pas/3;if(!libre(c.depart,ma,m))c.depart-=m*1.5;if(!(radial(ma,c.depart,p.r,m)&&arc(p.r,ma,b,m)&&radial(b,p.r,fin,m)))continue}
+    const n=gene(c);if(n<moins){moins=n;choix=c}if(!n)return true}return false};
+  essayer(pistes[0],0)||essayer(pistes[0],1)||essayer(pistes.slice(1).flat(),0)||essayer(pistes.slice(1).flat(),1);
+  // aucun passage hors des secteurs fermés : le lien reste tracé
+  choix||={l,ma,mb,depart,piste:pistes[0][0].r,fin,hw:pistes[0][0].hw};
+  arcs.push({a:Math.min(choix.ma,choix.mb),b:Math.max(choix.ma,choix.mb),r:choix.piste,hw:choix.hw,c:choix});
+  for(const[q,r0,r1]of[[choix.ma,choix.depart,choix.piste],[choix.mb,choix.piste,choix.fin]])rayons.push({a:q,r0:Math.min(r0,r1),r1:Math.max(r0,r1),hw:choix.hw,c:choix});
+  res.push(choix)}
+ // Emplacement d’un libellé sur son ruban ou juste au-delà (jamais vers le nom de la case), sans rien recouvrir
+ // d’autre ; « undefined » s’il n’y en a pas.
+ for(const c of res)c.libelle=(long,h)=>{for(const r of [c.piste,c.piste+h+c.hw])for(const q of [.5,.3,.7,.15,.85,.04,.96]){
+   const m=c.ma+(c.mb-c.ma)*q,d=long/r/2,a=m-d,b=m+d;
+   if(zones.some(o=>croise(a,b,o.a,o.b)&&epais(r-h,r+h,o.r0,o.r1))||arcs.some(o=>o.c!==c&&croise(a,b,o.a,o.b)&&Math.abs(r-o.r)<h+o.hw)
+    ||rayons.some(o=>o.c!==c&&croise(a,b,o.a-o.hw/r,o.a+o.hw/r)&&epais(r-h,r+h,o.r0,o.r1))||libelles.some(o=>croise(a,b,o.a,o.b)&&Math.abs(r-o.r)<h+o.h)||!arc(r,a,b,h))continue;
+   libelles.push({a,b,r,h});return{m,r}}};
+ return res}
 function rubans(D,monde,ecran,dansVide){
- let n=0;for(const l of D.liens){if(l.commun||!l.vers)continue;
- const{de,vers,sosas}=l,ep=R[vers.g]-R[vers.g-1],att2=actif()&&!sosas.some(s=>retenu(s,vers.i))?.25:1,large=Math.max(3,Math.min(13,ep*z*.16));
- const{ma,mb,depart,piste,fin,libre,arc}=trajet(de,vers,n++,dansVide,gmax,3/z,(large/2+3)/z);
- l.arrivee=mb;
- const chemin=()=>{x.beginPath();x.moveTo(depart*Math.cos(ma),depart*Math.sin(ma));courbe(piste,ma,mb);x.lineTo(fin*Math.cos(mb),fin*Math.sin(mb))};
- monde();x.lineJoin="round";chemin();trait(VIOLET,large,.5*att2);chemin();trait("#cbc4d9",1,.9*att2);
- for(const[r,a]of[[depart,ma],[fin,mb]]){x.beginPath();x.arc(r*Math.cos(a),r*Math.sin(a),(large*.45+1)/z,0,TOUR);x.fillStyle="#cbc4d9";x.globalAlpha=att2;x.fill();x.globalAlpha=1}
- ecran();const txt=t("implex_label")+" · S"+sosas.join("·"),taille=Math.max(9,Math.min(12,large));x.font="700 "+taille+"px "+F;x.textAlign="center";x.textBaseline="middle";
- const long=x.measureText(txt).width,place=Math.abs(mb-ma)*piste*z;x.lineWidth=3;x.strokeStyle="#04102a";x.fillStyle="#a9bdce";
- // libellé le long de la piste, sinon à côté ; jamais sur un secteur fermé
- const demiTexte=taille*.75/z,angle=long/(piste*z),
-  milieu=[.5,.3,.7,.15,.85].map(q=>ma+(mb-ma)*q).find(c=>arc(piste,c-angle/2,c+angle/2,demiTexte));
- if(place>long+10&&milieu!==undefined){const sens=Math.sin(milieu)>1e-9?-1:1;let a=milieu-sens*angle/2;
-  for(const ch of txt){const w=x.measureText(ch).width,am=a+sens*w/(piste*z)/2;x.save();x.translate(piste*z*Math.cos(am),piste*z*Math.sin(am));x.rotate(am+sens*Math.PI/2);x.strokeText(ch,0,0);x.fillText(ch,0,0);x.restore();a+=sens*w/(piste*z)}}
- else{const c=(ma+mb)/2,decal=taille*1.2/z;
-  for(const r of [piste+decal,piste-decal]){const X=r*z*Math.cos(c),Y=r*z*Math.sin(c),bords=[-long/2,0,long/2].every(dx=>libre(Math.hypot(X+dx,Y)/z,Math.atan2(Y,X+dx),demiTexte));
-   if(bords){x.strokeText(txt,X,Y);x.fillText(txt,X,Y);break}}}}}
+ const lignes=lignesImplexe(),traces=routes(D,dansVide,gmax,3/z),suivis=c=>c.l.sosas.some(s=>lignes.has(s)),
+  force=c=>actif()&&!c.l.sosas.some(s=>retenu(s,c.l.vers.i))?.25:1;
+ for(const c of traces){const{ma,mb,depart,piste,fin}=c,suivi=suivis(c),att2=force(c),large=Math.max(2.5,Math.min(13,c.hw*2*z));
+  c.l.arrivee=mb;
+  const chemin=()=>{x.beginPath();x.moveTo(depart*Math.cos(ma),depart*Math.sin(ma));courbe(piste,ma,mb);x.lineTo(fin*Math.cos(mb),fin*Math.sin(mb))};
+  monde();x.lineJoin="round";chemin();trait(suivi?VIOLET:TRAIT,large,(suivi?.7:.5)*att2);chemin();trait("#cbc4d9",1,.9*att2);
+  x.beginPath();x.arc(depart*Math.cos(ma),depart*Math.sin(ma),large*.5/z,0,TOUR);x.fillStyle="#cbc4d9";x.globalAlpha=att2;x.fill();
+  // pointe tournée vers l'enfant
+  {const u=Math.cos(mb),v=Math.sin(mb),p=(large*.7+2)/z,r=fin-p*.5;x.beginPath();x.moveTo(r*u,r*v);x.lineTo((r+p)*u-p*.55*v,(r+p)*v+p*.55*u);x.lineTo((r+p)*u+p*.55*v,(r+p)*v-p*.55*u);x.closePath();x.fill()}x.globalAlpha=1}
+ // libellés posés après tous les rubans
+ for(const c of traces){ecran();const txt=t("implex_label"),taille=Math.max(9,Math.min(12,c.hw*2*z));x.font="700 "+taille+"px "+F;x.textAlign="center";x.textBaseline="middle";
+  const long=x.measureText(txt).width,p=c.libelle((long+6)/z,taille*.6/z);if(!p)continue;
+  x.lineWidth=3;x.strokeStyle="#04102a";x.fillStyle="#a9bdce";
+  const sens=Math.sin(p.m)>1e-9?-1:1,r=p.r*z;let a=p.m-sens*long/r/2;
+  for(const ch of txt){const w=x.measureText(ch).width,am=a+sens*w/r/2;x.save();x.translate(r*Math.cos(am),r*Math.sin(am));x.rotate(am+sens*Math.PI/2);x.strokeText(ch,0,0);x.fillText(ch,0,0);x.restore();a+=sens*w/r}}}
+function dessinerBus(D){const lignes=lignesImplexe();
+ for(const f of familles(D)){
+  const trace=(chemin,coul,fort,a)=>{for(const[w,o]of[[9,.1],[5,.22],[fort?2.6:1.7,1]]){x.beginPath();chemin();trait(coul,w,o*a)}};
+  const force=e=>actif()&&!e.liens.some(l=>l.sosas.some(s=>retenu(s,l.vers.i)))?.25:1,suit=e=>e.liens.some(l=>l.sosas.some(s=>lignes.has(s)));
+  const point=(r,a)=>[r*Math.cos(a),r*Math.sin(a)],rayon=s=>()=>{x.moveTo(...point(s.r0,s.a));
+   for(const q of s.ponts){const h=f.pont,d=1.33*h/q;x.lineTo(...point(q-h,s.a));x.bezierCurveTo(...point(q-h,s.a+d),...point(q+h,s.a+d),...point(q+h,s.a))}
+   x.lineTo(...point(s.r1,s.a))};
+  const noeud=(r,a,coul,o)=>{const d=2.8/z,[X,Y]=point(r,a);x.save();x.translate(X,Y);x.rotate(a);x.globalAlpha=o;x.fillStyle="#04102a";x.fillRect(-d,-d,2*d,2*d);x.restore();
+   x.save();x.translate(X,Y);x.rotate(a);x.beginPath();x.rect(-d,-d,2*d,2*d);trait(coul,1.5,o);x.restore()};
+  const fort=Math.max(...f.enfants.map(force));
+  for(const s of f.raccords)trace(rayon(s),CYAN,0,fort);
+  trace(()=>courbe(f.r,f.lo,f.hi),CYAN,0,fort);
+  for(const e of f.enfants){const o=force(e),coul=suit(e)?VIOLET:CYAN;
+   // la ligne suivie repasse sur le bus jusqu’aux deux parents
+   if(suit(e))for(const s of f.raccords){trace(rayon(s),VIOLET,1,o);trace(()=>courbe(f.r,Math.min(s.a,e.a),Math.max(s.a,e.a)),VIOLET,1,o)}
+   trace(rayon(e.seg),coul,suit(e),o);
+   const u=Math.cos(e.a),v=Math.sin(e.a),p=Math.min(9/z,Math.abs(f.r-e.bout)*.7),r=e.bout;
+   x.beginPath();x.moveTo(r*u,r*v);x.lineTo((r+p)*u-p*.6*v,(r+p)*v+p*.6*u);x.lineTo((r+p)*u+p*.6*v,(r+p)*v-p*.6*u);x.closePath();x.globalAlpha=o;x.fillStyle=coul;x.fill();x.globalAlpha=1;
+   noeud(f.r,e.a,coul,o)}
+  for(const a of f.montants){noeud(f.r,a,CYAN,fort);noeud(f.haut,a,CYAN,fort)}}}
 reset=function(){z=(Math.min(W-340,H)/2-56)/R[gmax];px=-170;py=0;draw()};
 draw=function(){etoiles();const r=devicePixelRatio||1;x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);
  const monde=()=>x.setTransform(r*z,0,0,r*z,r*(W/2+px),r*(H/2+py)),ecran=()=>x.setTransform(r,0,0,r,r*(W/2+px),r*(H/2+py));
@@ -452,34 +574,36 @@ draw=function(){etoiles();const r=devicePixelRatio||1;x.setTransform(r,0,0,r,0,0
  for(let n=0;n<aChercher.length;n+=64){x.beginPath();
   for(const{g,a,b}of aChercher.slice(n,n+64)){const r0=R[g-1],r1=R[g];x.moveTo(r1*Math.cos(a),r1*Math.sin(a));courbe(r1,a,b);courbe(r0,b,a);x.closePath()}
   x.fill();trait(CYAN,2.6,.12);trait(TRAIT,.8,.75)}
+ const lignes=lignesImplexe(),arrivees=D.groupee?jonctions(D):new Map(),bus=D.groupee?familles(D):null;
  for(const k of D.cases){const vide=k.i===undefined&&!atteste(k.s);if(vide&&(ferme(k.s)||!surligne(k)))continue;
   monde();const{s,sosas,i,g,a,b}=k,r0=R[g-1],r1=R[g],prouve=i===undefined&&atteste(s);
   secteur(r0,r1,a,b);
   const retenus=sosas.length?sosas.filter(q=>retenu(q,i)):retenu(s,i)?[s]:[],choisi=sosas.some(lie)||(!sosas.length&&lie(s));
   att=!actif()||retenus.length?1:.13;x.globalAlpha=att;
   if(vide){x.fillStyle="#4a68b066";x.fill();trait("#8fb0f0",.9,1);continue}
-  const partage=D.groupee&&sosas.length>1,marque=cle=>retenus.some(q=>enquete(q)[cle]);
-  x.fillStyle=choisi?"#a9bdce":actif()&&retenus.length?(FILTRE.has("dk")&&marque("dk")?RS:FILTRE.has("pr")&&marque("pr")?OR:CYAN)+"55":partage?"#3a2466aa":"#0a2a4a66";x.fill();
-  {const coul=partage?VIOLET:CYAN;trait(coul,2.6,.12);trait(partage?TRAIT_V:TRAIT,partage?1.4:.8,.75)}
+  const suivi=sosas.some(q=>lignes.has(q)),marque=cle=>retenus.some(q=>enquete(q)[cle]);
+  x.fillStyle=choisi?"#a9bdce":actif()&&retenus.length?(FILTRE.has("dk")&&marque("dk")?RS:FILTRE.has("pr")&&marque("pr")?OR:CYAN)+"55":suivi?"#3a2466":"#0a2a4a66";x.fill();
+  {trait(suivi?VIOLET:CYAN,2.6,suivi?.35:.12);trait(suivi?VIOLET:TRAIT,suivi?2:.8,suivi?1:.75)}
   if(RECHERCHE.mots.length&&retenus.length)trait("#a9bdce",2.5,1);
-  const n=prouve?{n:t("attested_unknown")}:N[i],m=(a+b)/2,rm=(r0+r1)/2,arc=rm*(b-a),ep=r1-r0,encre=choisi?"#04102a":"#a9bdce",dates=choisi?"#04102a":CYAN,
-   // en vue regroupée l'ordre père / mère peut être inversé : chaque case porte ses numéros
-   num=D.groupee?"S"+(prouve?s:sosas.slice(0,4).join("·")+(sosas.length>4?"…":"")):"";
+  // à la jonction, les flèches prennent le côté des enfants : le nom et les dates se centrent dans le reste
+  const entrees=arrivees.get(k),base=bus?.bases.has(k)?r0+(r1-r0)*bus.bases.get(k):entrees?r0+(r1-r0)*BANDE:r0;
+  if(entrees)for(const l of entrees)if(l.commun&&!l.bus){const violet=l.sosas.some(q=>lignes.has(q));
+   if(violet){x.beginPath();courbe(r0+2/z,l.commun[0]+.006,l.commun[1]-.006);trait(VIOLET,4,1)}
+   fleche((l.commun[0]+l.commun[1])/2,base,r0,violet?VIOLET:choisi?"#04102a":"#a9bdce",violet?1.8:1)}
+  const n=prouve?{n:t("attested_unknown")}:N[i],m=(a+b)/2,rm=(base+r1)/2,arc=rm*(b-a),ep=r1-base,encre=choisi?"#04102a":"#a9bdce",dates=choisi?"#04102a":CYAN;
   x.textAlign="center";x.textBaseline="middle";
   if(g<=4){const tp=Math.min(17,ep*z*.22);if(tp<3.2)continue;ecran();x.font="500 "+tp+"px "+F;
    const place=rm*z*Math.min(b-a,TOUR*.9)*.9,complet=nomDe(n),mots=complet.split(" "),sens=Math.sin(m)>1e-9?-1:1;let nom=complet;
    if(x.measureText(nom).width>place&&mots.length>2)nom=mots[0]+" "+mots[mots.length-1];
    if(x.measureText(nom).width>place&&mots.length>1)nom=mots[0][0]+". "+mots[mots.length-1];
-   x.fillStyle=encre;const haut=(n.y?sens*tp*.65:0)-(num?sens*tp*.45:0);arcTexte(coupe(nom,place),rm*z+haut,m);
-   if(n.y){x.fillStyle=dates;arcTexte(n.y,rm*z+haut-sens*tp*1.3,m)}
-   if(num){x.font="600 "+tp*.75+"px "+F;x.fillStyle=choisi?"#04102a":partage?"#bbaad9":"#8fb4cc";arcTexte(coupe(num,place),rm*z+haut+sens*tp*1.15,m)}continue}
+   x.fillStyle=encre;const haut=n.y?sens*tp*.65:0;arcTexte(coupe(nom,place),rm*z+haut,m);
+   if(n.y){x.fillStyle=dates;arcTexte(n.y,rm*z+haut-sens*tp*1.3,m)}continue}
   const travers=arc>ep,long=(travers?Math.min(arc,2*rm*Math.sin(Math.min(b-a,1.6)/2)):ep)*.92,haut=travers?ep:arc,taille=Math.min(12,haut*.62),taillePx=taille*z;
   if(taillePx<3)continue;
   x.save();x.rotate(m);x.translate(rm,0);if(travers)x.rotate(Math.sin(m)>0?-Math.PI/2:Math.PI/2);else if(Math.cos(m)<0)x.rotate(Math.PI);x.scale(1/z,1/z);
-  x.font="500 "+taillePx+"px "+F;x.fillStyle=encre;const deux=haut>taille*2.3&&n.y,trois=num&&haut>taille*3.5;
-  x.fillText(texte(trois||!num?nomDe(n):num+" "+nomDe(n),long*z),0,deux?-taillePx*(trois?0:.6):0);
-  if(deux){x.fillStyle=dates;x.fillText(n.y,0,taillePx*(trois?1.2:.7))}
-  if(trois){x.fillStyle=choisi?"#04102a":"#8fb4cc";x.fillText(texte(num,long*z),0,-taillePx*1.2)}x.restore()}
+  x.font="500 "+taillePx+"px "+F;x.fillStyle=encre;const deux=haut>taille*2.3&&n.y;
+  x.fillText(texte(nomDe(n),long*z),0,deux?-taillePx*.6:0);
+  if(deux){x.fillStyle=dates;x.fillText(n.y,0,taillePx*.7)}x.restore()}
  att=1;x.globalAlpha=1;
  listes();vue();
  {const c=document.getElementById("nb");if(c){const l=actif()?[...CASE].filter(([s,i])=>prof(s)<=gmax&&retenu(s,i)):[],e=SEL.ev.size||LIEU.an?l.filter(([s,i])=>!N[i].v&&annees(N[i]).includes(0)).length:0;
@@ -490,7 +614,7 @@ draw=function(){etoiles();const r=devicePixelRatio||1;x.setTransform(r,0,0,r,0,0
  const vides=D.cases.filter(k=>k.i===undefined&&ferme(k.s)),
   dansVide=(g,a)=>vides.some(k=>k.g===g&&((a-k.a+EPS)%TOUR+TOUR)%TOUR<=k.b-k.a+2*EPS);
  monde();for(let g=1;g<=gmax;g++)for(const[a,b]of hors(vides.filter(k=>k.g===g||k.g===g+1))){x.beginPath();courbe(R[g],a,b);trait(CYAN,g%5?.9:1.6,g%5?.28:.5)}
- if(D.groupee)rubans(D,monde,ecran,vides.length&&dansVide);
+ if(D.groupee){rubans(D,monde,ecran,vides.length&&dansVide);monde();dessinerBus(D)}
  for(const k of D.cases){if(k.sosas.length!==1||(D.groupee&&D.liens.some(l=>l.vers===k&&!l.commun)))continue;
   const{s,i,a,b,g}=k,e=enquete(s);if((!e.pr&&!e.dk)||(actifFiltres()&&!retenuFiltres(s,i)))continue;monde();const r0=R[g-1],r1=R[g],petit=Math.min(r1-r0,(b-a)*r0),l=Math.min(2.2,petit*z*.22);let j=0;
   for(const [oui,c,cle] of [[e.pr,OR,"pr"],[e.dk,RS,"dk"]]){if(!oui||(FILTRE.size&&!FILTRE.has(cle)))continue;const d=l*(.6+1.3*j++)/z,da=d/((r0+r1)/2);secteur(r0+d,r1-d,a+da,b-da);trait(c,l*3,.22);trait(c,l,1)}}
@@ -505,7 +629,8 @@ draw=function(){etoiles();const r=devicePixelRatio||1;x.setTransform(r,0,0,r,0,0
   x0=22-centreX,x1=droite-22-centreX,y0=20-centreY,y1=H-20-centreY,
   normaliser=a=>((a%tour)+tour)%tour,
   vise=Math.hypot(px+170,py)>20?Math.atan2((y0+y1)/2,(x0+x1)/2):-Math.PI/2,
-  admis=(g,a)=>!dansVide(g,a), anneaux=[], limites=[0,tour];
+  // le numéro entier tient hors des secteurs fermés
+  admis=(g,a,m)=>![a-m,a,a+m].some(v=>dansVide(g,v)), anneaux=[], limites=[0,tour];
   for(let g=1;g<=gmax;g++){
    const ep=(R[g]-R[g-1])*z;
    if(!(ep>=15||g%5===0||(ep>=8&&g%2===0)))continue;
@@ -517,13 +642,15 @@ draw=function(){etoiles();const r=devicePixelRatio||1;x.setTransform(r,0,0,r,0,0
   }
   limites.sort((a,b)=>a-b);
   const candidats=[vise];
+  // puis au plus près de la direction visée : un secteur fermé ne renvoie pas les numéros à l'opposé
+  for(let d=1;d<=180;d++)candidats.push(vise-d*tour/360,vise+d*tour/360);
   for(let i=1;i<limites.length;i++)candidats.push((limites[i-1]+limites[i])/2);
   let retenus=[],ecart=Infinity;
   for(const a of candidats){
    const u=Math.cos(a),v=Math.sin(a),positions=[];
    for(const anneau of anneaux){
-    const {g,rm}=anneau,cx=rm*u,cy=rm*v;
-    if(cx>x0&&cx<x1&&cy>y0&&cy<y1&&admis(g,a))positions.push({...anneau,cx,cy});
+    const {g,rm,t}=anneau,cx=rm*u,cy=rm*v;
+    if(cx>x0&&cx<x1&&cy>y0&&cy<y1&&admis(g,a,(t*.6+4)/rm))positions.push({...anneau,cx,cy});
    }
    const distance=Math.abs(Math.atan2(Math.sin(a-vise),Math.cos(a-vise)));
    if(positions.length>retenus.length||(positions.length===retenus.length&&distance<ecart)){
@@ -539,7 +666,7 @@ draw=function(){etoiles();const r=devicePixelRatio||1;x.setTransform(r,0,0,r,0,0
  }
  monde();x.beginPath();courbe(R[0],0,2*Math.PI);x.fillStyle="#04102a";x.fill();
  if(actifFiltres()){const i=CASE.get(1);if(!retenuFiltres(1,i))att=.13;else{x.fillStyle=(FILTRE.has("dk")&&enquete(1).dk?RS:FILTRE.has("pr")&&enquete(1).pr?OR:CYAN)+"55";x.fill()}}
- x.globalAlpha=att;trait(CYAN,5,.2);trait(TRAIT,1.5,1);
+ x.globalAlpha=att;if(lignes.has(1)){x.fillStyle="#3a2466";x.fill();trait(VIOLET,6,.35);trait(VIOLET,2,1)}else{trait(CYAN,5,.2);trait(TRAIT,1.5,1)}
  ecran();const moi=nomDe(N[CASE.get(1)]).split(" "),tc=Math.min(18,R[0]*z*.34);if(tc>3){x.font="600 "+tc+"px "+F;x.fillStyle="#b7cad7";x.textAlign="center";x.textBaseline="middle";moi.forEach((w,j)=>x.fillText(w,0,(j-(moi.length-1)/2)*tc*1.25))}att=1;x.globalAlpha=1
 };
 // Ce que l'export reprend de l'écran : filtres appliqués, en clair et sous forme de règles.
@@ -549,11 +676,12 @@ vueExport=masquer=>{const f=[];
  for(const k of ["bp","dp","ev"])if(SEL[k].size){const l=OPTIONS[k].filter(([v])=>SEL[k].has(v)&&(k==="ev"||public_(k,v))).map(o=>k==="ev"?o[1]:o[0]); // sans les effectifs, qui comptent aussi les vivants
   if(l.length<SEL[k].size)l.push(t("x_hidden_place"));f.push(t(TITRES[k])+" "+l.join(", "))}
  if(LIEU.de||LIEU.a)f.push([t("born_between"),LIEU.de||"…","–",LIEU.a||"…"].join(" "));if(LIEU.an)f.push(t("alive_in")+" "+LIEU.an);
- for(const e of document.querySelectorAll("#leg input:checked"))f.push(e.parentElement.textContent.trim());
+ for(const e of document.querySelectorAll('#leg input:checked:not([data-f="implexes"])'))f.push(e.parentElement.textContent.trim());
  // La recherche dans le disque est un repère d’écran : l’export ne reprend que les filtres.
- return{atteste,ferme,hors,trajet,retenu:retenuFiltres,actif:actifFiltres(),vide:FILTRE.has("vide"),filtres:f}};
-$("leg").innerHTML=[["pr",OR,"legend_priority"],["dk",RS,"legend_check"],["vide","#5b78b8","legend_empty"],["clos",CYAN,"legend_unknown"]].map(([k,c,l])=>`<label class="filtre"><input type="checkbox" data-f="${k}" style="--c:${c}"><span data-i18n="${l}"></span></label>`).join("");
-$("leg").onchange=e=>{const k=e.target.dataset.f;e.target.checked?FILTRE.add(k):FILTRE.delete(k);draw()};
+ return{atteste,ferme,hors,routes,jonctions,familles,BANDE,lignes:lignesImplexe(),retenu:retenuFiltres,actif:actifFiltres(),vide:FILTRE.has("vide"),filtres:f}};
+$("leg").innerHTML=[["pr",OR,"legend_priority"],["dk",RS,"legend_check"],["vide","#5b78b8","legend_empty"],["clos",CYAN,"legend_unknown"],["implexes",VIOLET,"legend_implex"]].map(([k,c,l])=>`<label class="filtre"${k==="implexes"?' id="bloc-implexes" hidden':""}><input type="checkbox" data-f="${k}" style="--c:${c}"><span data-i18n="${l}"></span></label>`).join("");
+// « Implexes » met des chemins en évidence : il n'écarte personne et ne touche à aucun statut.
+$("leg").onchange=e=>{const k=e.target.dataset.f;if(k==="implexes"){IMPLEXES=e.target.checked;return draw()}e.target.checked?FILTRE.add(k):FILTRE.delete(k);draw()};
 const menu=k=>`<details class="menu" data-m="${k}"><summary></summary><div class="opts"></div></details>`;
 const coche=(id,cle,oui)=>`<label class="filtre"><input type="checkbox" id="${id}" style="--c:#6fe3ff"${oui?" checked":""}><span data-i18n="${cle}"></span></label>`;
 const champAn=(k,cle)=>`<input data-l="${k}" type="number" data-i18n-ph="${cle}" data-i18n-aria="${cle}">`;
@@ -571,7 +699,7 @@ $("lieux").onclick=e=>{const o=e.target.closest(".opt");if(!o)return;const k=o.c
 $("tous").onchange=e=>{LIEU.tous=e.target.checked;draw()};
 $("lieux").oninput=e=>{const k=e.target.dataset.l,v=e.target.value;if(!k)return;LIEU[k]=v.length===4?+v:0;draw()};
 // Les catalogues et la langue sont des réglages : effacer les filtres les conserve.
-$("vider").onclick=()=>{FILTRE.clear();Object.values(SEL).forEach(s=>s.clear());Object.assign(LIEU,{de:0,a:0,an:0,tous:true,ter:false,inc:false});$("bloc-inc").hidden=true;RETIRES=[];avis();document.querySelectorAll("#leg input,#lieux input:not([data-pays])").forEach(e=>{if(e.type==="checkbox")e.checked=e.id==="tous";else e.value=""});["bp","dp","ev"].forEach(rendu);draw()};
+$("vider").onclick=()=>{FILTRE.clear();IMPLEXES=false;Object.values(SEL).forEach(s=>s.clear());Object.assign(LIEU,{de:0,a:0,an:0,tous:true,ter:false,inc:false});$("bloc-inc").hidden=true;RETIRES=[];avis();document.querySelectorAll("#leg input,#lieux input:not([data-pays])").forEach(e=>{if(e.type==="checkbox")e.checked=e.id==="tous";else e.value=""});["bp","dp","ev"].forEach(rendu);draw()};
 // Les listes de lieux suivent les personnes affichées ; les sélections sont conservées.
 APRES_BASCULE.push(()=>{racine_listes=undefined});
 size();setGen(gmax);listes();
