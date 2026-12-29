@@ -40,3 +40,5 @@ button.principal:not(:disabled):hover { background: #b5eef6; }
 #vue { width: 100%; height: 85vh; border: 0; display: none; }
 #vue.visible { display: block; }
 #enregistrer { margin: .25rem 0; }
+.accueil .alternative { margin: .9rem 0 0; font-size: .92rem; }
+.alternative a { color: #b5eef6; text-underline-offset: .2em; }

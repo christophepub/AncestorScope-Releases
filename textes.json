@@ -18,7 +18,8 @@
     "illisible": "Lecture du fichier impossible. Choisissez-le à nouveau.",
     "interne": "Le moteur n'a pas pu traiter la demande. Rien n'a été transmis.",
     "indisponible": "Le moteur n'a pas démarré. Rechargez la page avec une connexion.",
-    "titre": "Explorez votre arbre"
+    "titre": "Explorez votre arbre",
+    "telecharger": "Télécharger la version locale (Python requis)"
   },
   "en": {
     "prototype": "Pilot",
@@ -39,6 +40,7 @@
     "illisible": "The file could not be read. Choose it again.",
     "interne": "The engine could not process the request. Nothing was sent.",
     "indisponible": "The engine did not start. Reload the page while online.",
-    "titre": "Explore your family tree"
+    "titre": "Explore your family tree",
+    "telecharger": "Download the local version (Python required)"
   }
 }
