@@ -16,9 +16,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path .recette
-          Invoke-WebRequest "https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-3/AncestorScope-local.html" -OutFile .recette/AncestorScope-local.html
+          Invoke-WebRequest "https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-4/AncestorScope-local.html" -OutFile .recette/AncestorScope-local.html
           $digest = (Get-FileHash .recette/AncestorScope-local.html -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($digest -ne '047dfccb7c99cb9c13997972dbcda890962a24b73702b34b043e18da4917181c') { throw 'Empreinte incorrecte' }
+          if ($digest -ne 'c202a1c14ae1290e690bbd6f4764e9f1fa86993d2219ca3a598951bebd62a5ae') { throw 'Empreinte incorrecte' }
       - name: Préparer le navigateur de test
         run: |
           python -m pip install playwright==1.64.1
@@ -27,3 +27,5 @@ jobs:
         run: python outils/recette-local.py
       - name: Vérifier la graduation au zoom
         run: python outils/recette-graduation.py hors-ligne .recette/AncestorScope-local.html --strict
+      - name: Vérifier les alertes sur les branches en PDF et SVG
+        run: python outils/recette-alertes.py .recette/AncestorScope-local.html
