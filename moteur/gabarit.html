@@ -386,6 +386,8 @@ function familles(D){if(D.bus)return D.bus;
  for(const f of res){const seg=(a,r0,r1)=>({a,r0,r1,ponts:res.filter(o=>o!==f&&o.r>r0+1e-6&&o.r<r1-1e-6&&dans(a,o)).map(o=>o.r).sort((u,v)=>u-v)});
   f.raccords=f.montants.map(a=>seg(a,f.r,f.haut));
   for(const e of f.enfants)e.seg=seg(e.a,Math.min(f.r,e.bout),Math.max(f.r,e.bout))}
+ // repères d’alerte : sur la branche de l’enfant, du côté du parent qu’ils concernent
+ for(const f of res)for(const e of f.enfants)for(const l of e.liens)l.repere={a:e.a,r:f.r,cote:f.parents.indexOf(l.vers)?1:-1};
  res.bases=bases;return D.bus=res}
 // arcs restants du cercle une fois retirés les secteurs donnés
 function hors(secteurs){if(!secteurs.length)return[[0,TOUR]];const l=[];
@@ -447,16 +449,18 @@ function vue(){const oui=implexe();$("bloc-vue").hidden=!oui;$("bloc-implexes").
  $("sens").textContent=t(groupee()?"hint_grouped":"hint_layout")}
 $("vue").onchange=e=>{VUE=e.target.value;texteStats();draw()};
 // Statuts d'une case partagée : l'alerte reste sur le chemin concerné, jamais sur toute la personne.
-function badges(D,monde,ecran){for(const k of D.cases){if(!k.sosas.length||(k.sosas.length===1&&!D.liens.some(l=>l.vers===k&&!l.commun)))continue;
- const entrees=D.liens.filter(l=>l.vers===k),libres=k.sosas.filter(s=>!entrees.some(l=>l.sosas.includes(s))),lots=[...entrees,...libres.map(s=>({sosas:[s]}))];
+function badges(D,monde,ecran){familles(D);for(const k of D.cases){if(!k.sosas.length||(k.sosas.length===1&&!D.liens.some(l=>l.vers===k&&!l.commun)))continue;
+ const entrees=D.liens.filter(l=>l.vers===k),libres=k.sosas.filter(s=>!entrees.some(l=>l.sosas.includes(s)));
+ const lots=[...entrees,...libres.map(s=>({sosas:[s]}))];
  for(const l of lots){const vus=l.sosas.filter(s=>{const e=enquete(s);return(e.pr||e.dk)&&(!actifFiltres()||retenuFiltres(s,k.i))});if(!vus.length)continue;
   const dk=vus.some(s=>enquete(s).dk)&&(!FILTRE.size||FILTRE.has("dk")),pr=vus.some(s=>enquete(s).pr)&&(!FILTRE.size||FILTRE.has("pr"));if(!dk&&!pr)continue;
   const[a,b]=l.commun||[k.a,k.b],m=l.vers&&!l.commun?l.arrivee:(a+b)/2,r0=R[k.g-1],coul=dk?RS:OR,sig=(pr?"★":"")+(dk?"!":"");
-  monde();if(l.commun){x.beginPath();courbe(r0+3/z,a+.012,b-.012);trait(coul,8,.25);trait(coul,3,1)}
-  ecran();const txt=sig,taille=Math.max(9,Math.min(13,(R[k.g]-r0)*z*.16)),r=r0*z+taille*1.1;if((R[k.g]-r0)*z<14)continue;
+  monde();if(l.commun&&!l.bus){x.beginPath();courbe(r0+3/z,a+.012,b-.012);trait(coul,8,.25);trait(coul,3,1)}
+  ecran();const txt=sig,taille=Math.max(9,Math.min(13,(R[k.g]-r0)*z*.16)),p=l.repere,r=p?p.r*z:r0*z+taille*1.1;if((R[k.g]-r0)*z<14)continue;
+  x.font="700 "+taille+"px "+F;const w=x.measureText(txt).width+8;
   // à côté de la flèche, dans la bande intérieure
-  const am=l.vers&&l.commun?m-Math.min((b-a)*.3,taille*1.8/r):m;
-  x.save();x.translate(r*Math.cos(am),r*Math.sin(am));x.rotate(am+(Math.sin(am)>1e-9?-1:1)*Math.PI/2);x.font="700 "+taille+"px "+F;const w=x.measureText(txt).width+8;
+  const am=p?p.a+p.cote*(w/2+2)/r:l.vers&&l.commun?m-Math.min((b-a)*.3,taille*1.8/r):m;
+  x.save();x.translate(r*Math.cos(am),r*Math.sin(am));x.rotate(am+(Math.sin(am)>1e-9?-1:1)*Math.PI/2);x.font="700 "+taille+"px "+F;
   x.fillStyle=coul;x.fillRect(-w/2,-taille*.75,w,taille*1.5);x.fillStyle="#04102a";x.textAlign="center";x.textBaseline="middle";x.fillText(txt,0,.5);x.restore()}}}
 // Case partagée : le chemin choisi par la recherche est marqué sur son entrée ; son numéro est dans la fiche.
 function chemin_choisi(D,monde,ecran){const s=RECHERCHE.mots.length?RECHERCHE.sosa:0,k=s&&D.cases.find(c=>c.sosas.length>1&&c.sosas.includes(s));if(!k||!retenu(s,k.i))return;
@@ -539,7 +543,7 @@ function rubans(D,monde,ecran,dansVide){
   x.lineWidth=3;x.strokeStyle="#04102a";x.fillStyle="#a9bdce";
   const sens=Math.sin(p.m)>1e-9?-1:1,r=p.r*z;let a=p.m-sens*long/r/2;
   for(const ch of txt){const w=x.measureText(ch).width,am=a+sens*w/r/2;x.save();x.translate(r*Math.cos(am),r*Math.sin(am));x.rotate(am+sens*Math.PI/2);x.strokeText(ch,0,0);x.fillText(ch,0,0);x.restore();a+=sens*w/r}}}
-function dessinerBus(D){const lignes=lignesImplexe();
+function dessinerBus(D){const lignes=lignesImplexe(),cherche=RECHERCHE.mots.length?RECHERCHE.sosa:0;
  for(const f of familles(D)){
   const trace=(chemin,coul,fort,a)=>{for(const[w,o]of[[9,.1],[5,.22],[fort?2.6:1.7,1]]){x.beginPath();chemin();trait(coul,w,o*a)}};
   const force=e=>actif()&&!e.liens.some(l=>l.sosas.some(s=>retenu(s,l.vers.i)))?.25:1,suit=e=>e.liens.some(l=>l.sosas.some(s=>lignes.has(s)));
@@ -558,6 +562,10 @@ function dessinerBus(D){const lignes=lignesImplexe();
    const u=Math.cos(e.a),v=Math.sin(e.a),p=Math.min(9/z,Math.abs(f.r-e.bout)*.7),r=e.bout;
    x.beginPath();x.moveTo(r*u,r*v);x.lineTo((r+p)*u-p*.6*v,(r+p)*v+p*.6*u);x.lineTo((r+p)*u+p*.6*v,(r+p)*v-p*.6*u);x.closePath();x.globalAlpha=o;x.fillStyle=coul;x.fill();x.globalAlpha=1;
    noeud(f.r,e.a,coul,o)}
+  // chemin du Sosa recherché : de l’enfant, par le bus, jusqu’au seul parent qui le porte
+  for(const e of f.enfants)for(const l of e.liens)if(l.sosas.includes(cherche)&&l.vers.sosas.length>1&&retenu(cherche,l.vers.i)){
+   const s=f.raccords[f.parents.indexOf(l.vers)];
+   for(const c of[rayon(e.seg),()=>courbe(f.r,Math.min(s.a,e.a),Math.max(s.a,e.a)),rayon(s)]){x.beginPath();c();trait("#a9bdce",4,1)}}
   for(const a of f.montants){noeud(f.r,a,CYAN,fort);noeud(f.haut,a,CYAN,fort)}}}
 reset=function(){z=(Math.min(W-340,H)/2-56)/R[gmax];px=-170;py=0;draw()};
 draw=function(){etoiles();const r=devicePixelRatio||1;x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);

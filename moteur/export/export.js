@@ -233,20 +233,7 @@ function dessiner(o){
   for(const c of traces){const txt=t("x_implex"),taille=Math.max(minimum,Math.min(c.hw*2*k*1.2,3.5*u)),long=largeur(txt,taille)+taille*.8,p=c.libelle(long/k,taille*.6/k);
    if(!p){infos.omis++;continue}
    const r=p.r*k,demi=long/r/2;forme(quartier(cx,cy,r-taille*.6,r+taille*.6,p.m-demi,p.m+demi),T.fond);surArc(txt,taille,r,p.m,T.encre,long)}
-  // Alerte limitée au chemin concerné : numéro(s), ★ prioritaire, ! à vérifier.
-  if(o.marques)for(const c of D.cases){if(!c.sosas.length||!aPart(c)||masque(c.i))continue;
-   const entrees=D.liens.filter(l=>l.vers===c),libres=c.sosas.filter(q=>!entrees.some(l=>l.sosas.includes(q)));
-   for(const l of[...entrees,...libres.map(q=>({sosas:[q]}))]){
-    const vus=l.sosas.filter(q=>{const e=enquete(q);return(e.pr||e.dk)&&!etat.clos(q,c.i)&&(!etat.actif||etat.retenu(q,c.i))});if(!vus.length)continue;
-    const pr=vus.some(q=>enquete(q).pr),dk=vus.some(q=>enquete(q).dk),[a,b]=l.commun||[c.a,c.b],m=arrivees.has(l)?arrivees.get(l):(a+b)/2;
-    const r0=R[c.g-1]*k,ep=R[c.g]*k-r0,coul=dk?T.dk:T.pr,txt=(pr?"★":"")+(dk?"!":""),taille=Math.max(minimum,Math.min(ep*.11,3.5*u));
-    if(l.commun&&!l.bus)forme(arc([],cx,cy,r0+fin*3,a+.012,b-.012,true),null,coul,fin*4,dk?[fin*12,fin*6]:undefined);
-    const r=r0+taille*.85+fin*3,w=(largeur(txt,taille)+taille*.6)/2,h=taille*.75;
-    // Sur une jonction directe, l'étiquette se range vers un bord pour laisser lire les numéros de la case.
-    const am=l.commun?Math.min(m,a+(w+fin*4)/r):m,q=am+(Math.sin(am)>1e-9?-1:1)*Math.PI/2,x=cx+r*Math.cos(am),y=cy+r*Math.sin(am);
-    const coin=(dx,dy)=>[x+dx*Math.cos(q)-dy*Math.sin(q),y+dx*Math.sin(q)+dy*Math.cos(q)];
-    forme([["M",...coin(-w,-h)],["L",...coin(w,-h)],["L",...coin(w,h)],["L",...coin(-w,h)],["Z"]],T.fond,coul,fin*3);
-    noter(taille);texte(txt,taille,x,y,q,T.encre)}}}
+  }
  // Bus des couples communs, même géométrie qu’à l’écran.
  if(bus)for(const f of bus){
   const pt=(r,a)=>[cx+r*k*Math.cos(a),cy+r*k*Math.sin(a)];
@@ -266,6 +253,21 @@ function dessiner(o){
    forme([["M",...pt(e.bout,e.a)],["L",...pt(e.bout+p,e.a+p*.6/e.bout)],["L",...pt(e.bout+p,e.a-p*.6/e.bout)],["Z"]],melange(c,T.fond,o));
    noeud(f.r,e.a,melange(c,T.fond,o))}
   for(const a of f.montants){noeud(f.r,a,base);noeud(f.haut,a,base)}}
+ if(D){
+  // Alerte limitée au chemin concerné : numéro(s), ★ prioritaire, ! à vérifier.
+  if(o.marques)for(const c of D.cases){if(!c.sosas.length||!aPart(c)||masque(c.i))continue;
+   const entrees=D.liens.filter(l=>l.vers===c),libres=c.sosas.filter(q=>!entrees.some(l=>l.sosas.includes(q)));
+   for(const l of[...entrees,...libres.map(q=>({sosas:[q]}))]){
+    const vus=l.sosas.filter(q=>{const e=enquete(q);return(e.pr||e.dk)&&(!etat.actif||etat.retenu(q,c.i))});if(!vus.length)continue;
+    const pr=vus.some(q=>enquete(q).pr),dk=vus.some(q=>enquete(q).dk),[a,b]=l.commun||[c.a,c.b],m=arrivees.has(l)?arrivees.get(l):(a+b)/2;
+    const r0=R[c.g-1]*k,ep=R[c.g]*k-r0,coul=dk?T.dk:T.pr,txt=(pr?"★":"")+(dk?"!":""),taille=Math.max(minimum,Math.min(ep*.11,3.5*u));
+    if(l.commun&&!l.bus)forme(arc([],cx,cy,r0+fin*3,a+.012,b-.012,true),null,coul,fin*4,dk?[fin*12,fin*6]:undefined);
+    const p=l.repere,r=p?p.r*k:r0+taille*.85+fin*3,w=(largeur(txt,taille)+taille*.6)/2,h=taille*.75;
+    // Sur une jonction directe, l'étiquette se range vers un bord pour laisser lire les numéros de la case.
+    const am=p?p.a+p.cote*(w+fin*2)/r:l.commun?Math.min(m,a+(w+fin*4)/r):m,q=am+(Math.sin(am)>1e-9?-1:1)*Math.PI/2,x=cx+r*Math.cos(am),y=cy+r*Math.sin(am);
+    const coin=(dx,dy)=>[x+dx*Math.cos(q)-dy*Math.sin(q),y+dx*Math.sin(q)+dy*Math.cos(q)];
+    forme([["M",...coin(-w,-h)],["L",...coin(w,-h)],["L",...coin(w,h)],["L",...coin(-w,h)],["Z"]],T.fond,coul,fin*3);
+    noter(taille);texte(txt,taille,x,y,q,T.encre)}}}
  // Repères : limites de génération, séparations des quatre grands-parents, numéros, centre.
  if(!branche){for(let g=1;g<=G;g++)for(const[a,b]of etat.hors(vides.filter(c=>c.g===g||c.g===g+1)))
    forme(arc([],cx,cy,R[g]*k,a,b,true),null,T.trait,g%5?fin:fin*2);
