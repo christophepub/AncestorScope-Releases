@@ -33,6 +33,9 @@ with sync_playwright() as pw:
         with page.expect_download() as downloaded:
             page.locator("#enregistrer").click()
         assert "TemoinHorsLigne" in Path(downloaded.value.path()).read_text(encoding="utf-8")
+        invalid = b"0 HEAD\r1 CHAR UTF-8\r0 @I1@ INDI\r1 NAME Fictif\xff\r0 TRLR\r"
+        page.locator("#fichier").set_input_files({"name": "invalide-fictif.ged", "mimeType": "text/plain", "buffer": invalid})
+        expect(page.locator("#etat")).to_contain_text("ligne 4" if locale == "fr-FR" else "line 4")
         expect(page.get_by_role("button", name=demo)).to_be_enabled()
         page.get_by_role("button", name=demo).click()
         expect(page.locator("#enregistrer")).to_be_visible(timeout=30000)

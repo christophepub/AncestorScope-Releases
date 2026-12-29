@@ -16,9 +16,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path .recette
-          Invoke-WebRequest "https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-2/AncestorScope-local.html" -OutFile .recette/AncestorScope-local.html
+          Invoke-WebRequest "https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-3/AncestorScope-local.html" -OutFile .recette/AncestorScope-local.html
           $digest = (Get-FileHash .recette/AncestorScope-local.html -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($digest -ne '4b41e4a4b97c9fc9a28307d2e602fa7da35cf2a3020f9a5c4e90e2df413ccf2e') { throw 'Empreinte incorrecte' }
+          if ($digest -ne '047dfccb7c99cb9c13997972dbcda890962a24b73702b34b043e18da4917181c') { throw 'Empreinte incorrecte' }
       - name: Préparer le navigateur de test
         run: |
           python -m pip install playwright==1.64.1
