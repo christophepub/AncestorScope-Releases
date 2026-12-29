@@ -1,0 +1,27 @@
+name: Recette locale Windows
+on:
+  push:
+    branches: [recette-hors-ligne]
+permissions:
+  contents: read
+jobs:
+  disque-hors-ligne:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Vérifier le fichier distribué
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path .recette
+          Invoke-WebRequest "https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-1/AncestorScope-local.html" -OutFile .recette/AncestorScope-local.html
+          $digest = (Get-FileHash .recette/AncestorScope-local.html -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($digest -ne '16dc59b8e89f9274571cdee0b7c366abc6af87895c5bbb3739befd8adcf91327') { throw 'Empreinte incorrecte' }
+      - name: Préparer le navigateur de test
+        run: |
+          python -m pip install playwright==1.64.1
+          python -m playwright install chromium
+      - name: Essayer le disque hors ligne
+        run: python outils/recette-local.py
