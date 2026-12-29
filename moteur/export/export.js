@@ -255,6 +255,7 @@ function dessiner(o){
   for(const a of f.montants){noeud(f.r,a,base);noeud(f.haut,a,base)}}
  if(D){
   // Alerte limitée au chemin concerné : numéro(s), ★ prioritaire, ! à vérifier.
+  const poses=[],boites=[];
   if(o.marques)for(const c of D.cases){if(!c.sosas.length||!aPart(c)||masque(c.i))continue;
    const entrees=D.liens.filter(l=>l.vers===c),libres=c.sosas.filter(q=>!entrees.some(l=>l.sosas.includes(q)));
    for(const l of[...entrees,...libres.map(q=>({sosas:[q]}))]){
@@ -264,10 +265,13 @@ function dessiner(o){
     if(l.commun&&!l.bus)forme(arc([],cx,cy,r0+fin*3,a+.012,b-.012,true),null,coul,fin*4,dk?[fin*12,fin*6]:undefined);
     const p=l.repere,r=p?p.r*k:r0+taille*.85+fin*3,w=(largeur(txt,taille)+taille*.6)/2,h=taille*.75;
     // Sur une jonction directe, l'étiquette se range vers un bord pour laisser lire les numéros de la case.
-    const am=p?p.a+p.cote*(w+fin*2)/r:l.commun?Math.min(m,a+(w+fin*4)/r):m,q=am+(Math.sin(am)>1e-9?-1:1)*Math.PI/2,x=cx+r*Math.cos(am),y=cy+r*Math.sin(am);
+    const am=p?p.a+p.cote*(w+fin*2)/r:l.commun?Math.min(m,a+(w+fin*4)/r):m,q=am+(Math.sin(am)>1e-9?-1:1)*Math.PI/2,
+     rb=etat.ecarte(poses,r,am,2*w+fin*3,2*h+fin*3),x=cx+rb*Math.cos(am),y=cy+rb*Math.sin(am);
+    if(rb!==r){const a0=p?p.a:am;forme([["M",cx+r*Math.cos(a0),cy+r*Math.sin(a0)],["L",x,y]],null,coul,fin*2)}
     const coin=(dx,dy)=>[x+dx*Math.cos(q)-dy*Math.sin(q),y+dx*Math.sin(q)+dy*Math.cos(q)];
-    forme([["M",...coin(-w,-h)],["L",...coin(w,-h)],["L",...coin(w,h)],["L",...coin(-w,h)],["Z"]],T.fond,coul,fin*3);
-    noter(taille);texte(txt,taille,x,y,q,T.encre)}}}
+    boites.push(()=>{forme([["M",...coin(-w,-h)],["L",...coin(w,-h)],["L",...coin(w,h)],["L",...coin(-w,h)],["Z"]],T.fond,coul,fin*3);
+     noter(taille);texte(txt,taille,x,y,q,T.encre)})}}
+  for(const f of boites)f()}
  // Repères : limites de génération, séparations des quatre grands-parents, numéros, centre.
  if(!branche){for(let g=1;g<=G;g++)for(const[a,b]of etat.hors(vides.filter(c=>c.g===g||c.g===g+1)))
    forme(arc([],cx,cy,R[g]*k,a,b,true),null,T.trait,g%5?fin:fin*2);

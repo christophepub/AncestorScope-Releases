@@ -449,7 +449,10 @@ function vue(){const oui=implexe();$("bloc-vue").hidden=!oui;$("bloc-implexes").
  $("sens").textContent=t(groupee()?"hint_grouped":"hint_layout")}
 $("vue").onchange=e=>{VUE=e.target.value;texteStats();draw()};
 // Statuts d'une case partagée : l'alerte reste sur le chemin concerné, jamais sur toute la personne.
-function badges(D,monde,ecran){familles(D);for(const k of D.cases){if(!k.sosas.length||(k.sosas.length===1&&!D.liens.some(l=>l.vers===k&&!l.commun)))continue;
+// Deux repères ne se recouvrent pas : le second recule vers l’enfant, le long de sa flèche, de la hauteur d’un repère.
+function ecarte(poses,r,a,w,h){const touche=p=>Math.abs(p.r-r)<(p.h+h)/2+h*.1&&Math.abs(Math.atan2(Math.sin(p.a-a),Math.cos(p.a-a)))*r<(p.w+w)/2+h*.1;
+ while(r>h&&poses.some(touche))r-=h*1.15;poses.push({r,a,w,h});return r}
+function badges(D,monde,ecran){familles(D);const poses=[],boites=[];for(const k of D.cases){if(!k.sosas.length||(k.sosas.length===1&&!D.liens.some(l=>l.vers===k&&!l.commun)))continue;
  const entrees=D.liens.filter(l=>l.vers===k),libres=k.sosas.filter(s=>!entrees.some(l=>l.sosas.includes(s)));
  const lots=[...entrees,...libres.map(s=>({sosas:[s]}))];
  for(const l of lots){const vus=l.sosas.filter(s=>{const e=enquete(s);return(e.pr||e.dk)&&(!actifFiltres()||retenuFiltres(s,k.i))});if(!vus.length)continue;
@@ -460,8 +463,12 @@ function badges(D,monde,ecran){familles(D);for(const k of D.cases){if(!k.sosas.l
   x.font="700 "+taille+"px "+F;const w=x.measureText(txt).width+8;
   // à côté de la flèche, dans la bande intérieure
   const am=p?p.a+p.cote*(w/2+2)/r:l.vers&&l.commun?m-Math.min((b-a)*.3,taille*1.8/r):m;
-  x.save();x.translate(r*Math.cos(am),r*Math.sin(am));x.rotate(am+(Math.sin(am)>1e-9?-1:1)*Math.PI/2);x.font="700 "+taille+"px "+F;
-  x.fillStyle=coul;x.fillRect(-w/2,-taille*.75,w,taille*1.5);x.fillStyle="#04102a";x.textAlign="center";x.textBaseline="middle";x.fillText(txt,0,.5);x.restore()}}}
+  const rb=ecarte(poses,r,am,w,taille*1.5);
+  // un repère déplacé reste relié à la flèche de son enfant
+  if(rb!==r){const a0=p?p.a:am;x.beginPath();x.moveTo(r*Math.cos(a0),r*Math.sin(a0));x.lineTo(rb*Math.cos(am),rb*Math.sin(am));x.strokeStyle=coul;x.lineWidth=1.5;x.stroke()}
+  boites.push(()=>{x.save();x.translate(rb*Math.cos(am),rb*Math.sin(am));x.rotate(am+(Math.sin(am)>1e-9?-1:1)*Math.PI/2);x.font="700 "+taille+"px "+F;
+   x.fillStyle=coul;x.fillRect(-w/2,-taille*.75,w,taille*1.5);x.fillStyle="#04102a";x.textAlign="center";x.textBaseline="middle";x.fillText(txt,0,.5);x.restore()})}}
+ ecran();for(const f of boites)f()}
 // Case partagée : le chemin choisi par la recherche est marqué sur son entrée ; son numéro est dans la fiche.
 function chemin_choisi(D,monde,ecran){const s=RECHERCHE.mots.length?RECHERCHE.sosa:0,k=s&&D.cases.find(c=>c.sosas.length>1&&c.sosas.includes(s));if(!k||!retenu(s,k.i))return;
  const l=D.liens.find(l=>l.vers===k&&l.sosas.includes(s));if(!l?.commun||l.bus)return;
@@ -686,7 +693,7 @@ vueExport=masquer=>{const f=[];
  if(LIEU.de||LIEU.a)f.push([t("born_between"),LIEU.de||"…","–",LIEU.a||"…"].join(" "));if(LIEU.an)f.push(t("alive_in")+" "+LIEU.an);
  for(const e of document.querySelectorAll('#leg input:checked:not([data-f="implexes"])'))f.push(e.parentElement.textContent.trim());
  // La recherche dans le disque est un repère d’écran : l’export ne reprend que les filtres.
- return{atteste,ferme,hors,routes,jonctions,familles,BANDE,lignes:lignesImplexe(),retenu:retenuFiltres,actif:actifFiltres(),vide:FILTRE.has("vide"),filtres:f}};
+ return{atteste,ferme,hors,routes,jonctions,familles,ecarte,BANDE,lignes:lignesImplexe(),retenu:retenuFiltres,actif:actifFiltres(),vide:FILTRE.has("vide"),filtres:f}};
 $("leg").innerHTML=[["pr",OR,"legend_priority"],["dk",RS,"legend_check"],["vide","#5b78b8","legend_empty"],["clos",CYAN,"legend_unknown"],["implexes",VIOLET,"legend_implex"]].map(([k,c,l])=>`<label class="filtre"${k==="implexes"?' id="bloc-implexes" hidden':""}><input type="checkbox" data-f="${k}" style="--c:${c}"><span data-i18n="${l}"></span></label>`).join("");
 // « Implexes » met des chemins en évidence : il n'écarte personne et ne touche à aucun statut.
 $("leg").onchange=e=>{const k=e.target.dataset.f;if(k==="implexes"){IMPLEXES=e.target.checked;return draw()}e.target.checked?FILTRE.add(k):FILTRE.delete(k);draw()};

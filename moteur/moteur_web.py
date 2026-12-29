@@ -3,14 +3,14 @@ import json, pathlib
 
 import disque
 
-personnes, en_vie = {}, set()
+personnes, masquees, en_vie = {}, {}, set()
 historique = disque.charger_historique()
 
 
 def ouvrir(octets):
     """Lit un GEDCOM depuis la mémoire. Le nom du fichier choisi n'est jamais transmis ici."""
-    global personnes, en_vie
-    personnes, en_vie = {}, set()
+    global personnes, masquees, en_vie
+    personnes, masquees, en_vie = {}, {}, set()
     f = pathlib.Path("/tmp/arbre.ged")
     f.parent.mkdir(exist_ok=True)
     f.write_bytes(bytes(octets.to_py() if hasattr(octets, "to_py") else octets))
@@ -21,7 +21,7 @@ def ouvrir(octets):
     finally:
         f.unlink()
     # Masqués : les vivants et les fiches restreintes, comme sur le disque.
-    en_vie = disque.proteges(personnes)
+    masquees, en_vie = disque.exposes(personnes, False)
     return json.dumps({"total": len(personnes)} if personnes else {"erreur": "vide"})
 
 
@@ -29,7 +29,8 @@ def chercher(question, montrer):
     """Recherche du centre. Masqués, les vivants ne sont pas proposés, comme dans la recherche du disque."""
     mots = disque.sans_accents(question).split()
     trouves = []
-    for i, p in personnes.items():
+    # Masqués, les faits restreints (année de naissance comprise) sortent comme sur le disque.
+    for i, p in (personnes if montrer else masquees).items():
         if (montrer or i not in en_vie) and mots and all(m in disque.sans_accents(p["nom"]) for m in mots):
             trouves.append({"id": i, "nom": p["nom"], "annee": disque.annee(p.get("nDATE"))})
             if len(trouves) == 20:
