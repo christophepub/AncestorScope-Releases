@@ -2,17 +2,17 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src blob:; connect-src 'self'; frame-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src blob:; connect-src 'self'; frame-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>AncestorScope · Page pilote</title>
 <link rel="stylesheet" href="app.css">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
 </head>
 <body>
 <header>
-  <span class="marque">AncestorScope</span>
+  <span class="marque"><img src="logo.svg" alt="" width="32" height="32">AncestorScope</span>
   <select id="langue" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option></select>
 </header>
 <main>
@@ -25,7 +25,7 @@
     <input id="fichier" type="file" accept=".ged,.gedcom" hidden disabled>
     <button id="demo" data-t="demo" disabled>Essayer avec un arbre fictif</button>
   </div>
-  <p class="alternative"><a href="https://github.com/christophepub/AncestorScope-Releases/releases/download/preview-0a0e1d7/AncestorScope-0a0e1d7.zip" data-t="telecharger">Télécharger la version locale (Python requis)</a></p>
+  <p class="alternative"><a href="https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-1/AncestorScope-local.html" data-t="telecharger_mac">Télécharger pour Mac</a><a href="https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-1/AncestorScope-local.html" data-t="telecharger_windows">Télécharger pour Windows</a><small data-t="ouvrir_local">Ouvrez le fichier téléchargé par double-clic. Aucun logiciel à installer.</small></p>
   <label class="masquage"><input id="masquer" type="checkbox"> <span data-t="masquer">Masquer les personnes vivantes</span></label>
 </section>
 <p id="etat" role="status">Chargement…</p>

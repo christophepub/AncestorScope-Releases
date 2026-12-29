@@ -72,6 +72,7 @@ async function dessiner() {
   if (r.erreur) return dire(r.erreur);
   page = r.page;
   $("vue").classList.add("visible");
+  document.body.classList.add("disque-actif");
   $("vue").contentWindow.postMessage({ page }, "*");
   $("enregistrer").hidden = false;
   dire("affiche", { total: r.ancetres });

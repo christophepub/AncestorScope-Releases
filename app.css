@@ -42,3 +42,20 @@ button.principal:not(:disabled):hover { background: #b5eef6; }
 #enregistrer { margin: .25rem 0; }
 .accueil .alternative { margin: .9rem 0 0; font-size: .92rem; }
 .alternative a { color: #b5eef6; text-underline-offset: .2em; }
+header { padding: .55rem 0; }
+.marque { display: inline-flex; align-items: center; gap: .55rem; }
+.accueil { padding: clamp(1rem, 2.4vw, 1.65rem); }
+h1 { font-size: clamp(1.7rem, 4vw, 2.55rem); }
+.accueil .alternative { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .9rem; }
+.disque-actif .accueil { padding: .4rem .6rem; display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .8rem; }
+.disque-actif .accueil > h1,
+.disque-actif .accueil > small,
+.disque-actif .accueil > p[data-t="confidentialite"],
+.disque-actif .alternative small { display: none; }
+.disque-actif .accueil .alternative, .disque-actif .masquage { margin: 0; }
+.disque-actif .accueil button { min-height: 2rem; padding: .24rem .55rem; }
+.disque-actif #etat, .disque-actif #centre { margin: .25rem 0; }
+.disque-actif #recherche { min-height: 1.9rem; padding: .18rem .55rem; }
+.disque-actif #enregistrer { min-height: 1.9rem; padding: .18rem .55rem; }
+#resultats:empty { display: none; }
+.disque-actif #vue { height: max(360px, calc(100dvh - 9rem)); }
