@@ -1,7 +1,7 @@
 {
   "fr": {
     "prototype": "Page pilote",
-    "confidentialite": "Votre GEDCOM reste sur votre ordinateur. Sans installation ni compte.",
+    "confidentialite": "Votre GEDCOM reste sur votre ordinateur. Sans installation ni compte. Les visites de cette page sont mesurées sans cookies avec Cloudflare Web Analytics.",
     "ouvrir": "Ouvrir mon GEDCOM",
     "demo": "Essayer avec un arbre fictif",
     "masquer": "Masquer les personnes vivantes",
@@ -30,7 +30,7 @@
   },
   "en": {
     "prototype": "Pilot",
-    "confidentialite": "Your GEDCOM stays on your device. No installation or account required.",
+    "confidentialite": "Your GEDCOM stays on your device. No installation or account required. Cloudflare Web Analytics measures visits to this page without cookies.",
     "ouvrir": "Open my GEDCOM",
     "demo": "Try a fictional tree",
     "masquer": "Hide living people",
@@ -59,7 +59,7 @@
   },
   "de": {
     "prototype": "Pilotversion",
-    "confidentialite": "Ihre GEDCOM-Datei bleibt auf Ihrem Gerät. Ohne Installation und Benutzerkonto.",
+    "confidentialite": "Ihre GEDCOM-Datei bleibt auf Ihrem Gerät. Ohne Installation und Benutzerkonto. Cloudflare Web Analytics misst Besuche auf dieser Seite ohne Cookies.",
     "ouvrir": "Meine GEDCOM-Datei öffnen",
     "demo": "Mit einem fiktiven Stammbaum ausprobieren",
     "masquer": "Lebende Personen ausblenden",
@@ -88,7 +88,7 @@
   },
   "es": {
     "prototype": "Versión piloto",
-    "confidentialite": "Tu archivo GEDCOM se queda en tu dispositivo. No necesitas instalar nada ni crear una cuenta.",
+    "confidentialite": "Tu archivo GEDCOM se queda en tu dispositivo. No necesitas instalar nada ni crear una cuenta. Cloudflare Web Analytics mide las visitas a esta página sin cookies.",
     "ouvrir": "Abrir mi archivo GEDCOM",
     "demo": "Probar con un árbol ficticio",
     "masquer": "Ocultar a las personas vivas",
@@ -117,7 +117,7 @@
   },
   "pt": {
     "prototype": "Versão piloto",
-    "confidentialite": "O seu ficheiro GEDCOM fica no seu dispositivo. Sem instalação nem conta.",
+    "confidentialite": "O seu ficheiro GEDCOM fica no seu dispositivo. Sem instalação nem conta. O Cloudflare Web Analytics mede as visitas a esta página sem cookies.",
     "ouvrir": "Abrir o meu ficheiro GEDCOM",
     "demo": "Experimentar com uma árvore fictícia",
     "masquer": "Ocultar pessoas vivas",
