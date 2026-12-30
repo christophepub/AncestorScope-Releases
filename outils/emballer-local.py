@@ -63,23 +63,22 @@ async function moduleEmbarque(nom) {
     )
 
     textes = json.loads(lire("textes.json"))
-    textes["fr"].update(
-        prototype="Version locale",
-        confidentialite="Ce disque fonctionne hors ligne. Votre GEDCOM reste sur votre ordinateur.",
-        demarrage="Chargement du disque…",
-        indisponible="Le disque n’a pas démarré. Essayez d’ouvrir ce fichier dans Chrome ou Edge.",
-    )
-    textes["en"].update(
-        prototype="Offline edition",
-        confidentialite="This wheel works offline. Your GEDCOM stays on your device.",
-        demarrage="Loading the wheel…",
-        indisponible="The wheel did not start. Try opening this file in Chrome or Edge.",
-    )
+    for code, (edition, confidentialite) in {
+        "fr": ("Version locale", "Ce disque fonctionne hors ligne. Votre GEDCOM reste sur votre ordinateur."),
+        "en": ("Offline edition", "This wheel works offline. Your GEDCOM stays on your device."),
+        "de": ("Offline-Version", "Die Ahnenscheibe funktioniert offline. Ihre GEDCOM-Datei bleibt auf Ihrem Gerät."),
+        "es": ("Versión sin conexión", "La rueda funciona sin conexión. El archivo GEDCOM se queda en tu dispositivo."),
+        "pt": ("Versão sem ligação", "A roda funciona sem ligação à Internet. O ficheiro GEDCOM fica no seu dispositivo."),
+    }.items():
+        textes[code].update(prototype=edition, confidentialite=confidentialite)
     app = lire("app.js")
-    app = remplacer(app, 'new URL("./", location.href).href', '"https://ancestorscope.invalid/"')
-    app = remplacer(app, 'await (await fetch("textes.json")).json()', json.dumps(textes, ensure_ascii=False))
     app = remplacer(
-        app, 'const source = await (await fetch("worker.js", { cache: "no-cache" })).text();',
+        app, 'const base = new URL(racine, new URL("./", location.href).href).href;',
+        'const base = "https://ancestorscope.invalid/";',
+    )
+    app = remplacer(app, 'await (await fetch(base + "textes.json")).json()', json.dumps(textes, ensure_ascii=False))
+    app = remplacer(
+        app, 'const source = await (await fetch(base + "worker.js", { cache: "no-cache" })).text();',
         'const chargeur = document.getElementById("moteur-local");\n'
         '  const source = chargeur.textContent;\n  chargeur.remove();',
     )
@@ -124,17 +123,47 @@ async function moduleEmbarque(nom) {
     # Empêche les données embarquées de fermer l'élément script.
     app = re.sub(r"</script", r"<\\/script", app, flags=re.IGNORECASE)
     page = lire("index.html")
-    page = remplacer(page, "AncestorScope · Page pilote", "AncestorScope · Version locale")
+    # Le fichier autonome possède sa propre politique. Aucun accès réseau ni balise de mesure.
+    politique = (
+        "default-src 'none'; script-src 'unsafe-inline' blob: data: 'wasm-unsafe-eval'; "
+        "worker-src blob: data:; connect-src 'none'; frame-src 'self' about: blob:; "
+        "style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'"
+    )
+    page, compte = re.subn(
+        r'(<meta http-equiv="Content-Security-Policy" content=")[^"]+(">)',
+        lambda m: m[1] + politique + m[2], page,
+    )
+    if compte != 1:
+        raise ValueError("Politique de sécurité attendue")
+    page, compte = re.subn(r"<title>[^<]*</title>", "<title>AncestorScope · Version locale</title>", page)
+    if compte != 1:
+        raise ValueError("Titre attendu")
     page = remplacer(page, '<small data-t="prototype">Page pilote</small>',
                      '<small data-t="prototype">Version locale</small>')
-    page = remplacer(
-        page, "script-src 'self' blob: 'wasm-unsafe-eval'; worker-src blob:; connect-src 'self'; frame-src 'self'; style-src 'self'; img-src 'self' data:",
-        "script-src 'unsafe-inline' blob: data: 'wasm-unsafe-eval'; worker-src blob: data:; connect-src 'none'; frame-src 'self' about: blob:; style-src 'unsafe-inline'; img-src data: blob:",
+    page = re.sub(r'^<link rel="(?:canonical|alternate)"[^>]*>\n', "", page, flags=re.MULTILINE)
+    page = re.sub(
+        r'^<script type="module" src="https://static\.cloudflareinsights\.com/beacon\.min\.js"[^>]*></script>\n',
+        "", page, flags=re.MULTILINE,
     )
-    page = remplacer(page, '<link rel="stylesheet" href="app.css">', "<style>\n" + lire("app.css") + "</style>")
+    page = remplacer(
+        page, '<p data-t="confidentialite">Votre GEDCOM reste sur votre ordinateur. Sans installation ni compte.</p>',
+        '<p data-t="confidentialite">Ce disque fonctionne hors ligne. Votre GEDCOM reste sur votre ordinateur.</p>',
+    )
+    page = re.sub(r'^<meta property="og:[^"]+"[^>]*>\n', "", page, flags=re.MULTILINE)
+    page, compte = re.subn(r'^<section class="vitrine">.*?^</section>\n', "", page, flags=re.MULTILINE | re.DOTALL)
+    if compte != 1:
+        raise ValueError("Présentation publique attendue")
+    page, compte = re.subn(
+        r'<link rel="stylesheet" href="app\.css(?:\?v=[a-zA-Z0-9._-]+)?">',
+        lambda _: "<style>\n" + lire("app.css") + "</style>", page,
+    )
+    if compte != 1:
+        raise ValueError("Feuille de style attendue")
     logo = "data:image/svg+xml;base64," + base64.b64encode((site / "logo.svg").read_bytes()).decode("ascii")
     page = remplacer(page, 'href="logo.svg"', 'href="' + logo + '"')
     page = remplacer(page, 'src="logo.svg"', 'src="' + logo + '"')
+    apercu = "data:image/jpeg;base64," + base64.b64encode((site / "apercu.jpg").read_bytes()).decode("ascii")
+    page = remplacer(page, 'src="apercu.jpg"', 'src="' + apercu + '"')
     page = remplacer(page, 'src="vue.html"', 'srcdoc="' + html.escape(lire("vue.html"), quote=True) + '"')
     page, compte = re.subn(r'  <p class="alternative">.*?</p>\n', "", page, flags=re.DOTALL)
     if compte != 1:
@@ -149,6 +178,8 @@ async function moduleEmbarque(nom) {
                            '<script src="app.js" type="module"></script>', page)
     if compte != 1:
         raise ValueError("Script du pilote attendu")
+    if re.findall(r'<script[^>]+\bsrc="([^"]+)"', page) != ["app.js"]:
+        raise ValueError("Script externe inattendu dans le fichier autonome")
     payload = re.sub(r"</script", r"<\\/script", worker, flags=re.IGNORECASE)
     return remplacer(
         page, '<script src="app.js" type="module"></script>',

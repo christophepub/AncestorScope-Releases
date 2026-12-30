@@ -6,8 +6,23 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="https://ancestorscope.com/">
-<title>AncestorScope · Page pilote</title>
-<link rel="stylesheet" href="app.css">
+<link rel="alternate" hreflang="x-default" href="https://ancestorscope.com/">
+<link rel="alternate" hreflang="fr" href="https://ancestorscope.com/fr/">
+<link rel="alternate" hreflang="en" href="https://ancestorscope.com/en/">
+<link rel="alternate" hreflang="de" href="https://ancestorscope.com/de/">
+<link rel="alternate" hreflang="es" href="https://ancestorscope.com/es/">
+<link rel="alternate" hreflang="pt" href="https://ancestorscope.com/pt/">
+<title>AncestorScope · Explorez votre arbre généalogique GEDCOM</title>
+<meta name="description" content="Ouvrez votre fichier GEDCOM et explorez votre arbre généalogique sur un disque. Votre fichier reste sur votre ordinateur, sans installation ni compte.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ancestorscope.com/">
+<meta property="og:title" content="AncestorScope · Explorez votre arbre généalogique GEDCOM">
+<meta property="og:description" content="Ouvrez votre fichier GEDCOM et explorez votre arbre généalogique sur un disque. Votre fichier reste sur votre ordinateur, sans installation ni compte.">
+<meta property="og:image" content="https://repository-images.githubusercontent.com/1516332818/627354eb-83e3-485f-add0-fd6ba0cf8531">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="AncestorScope — Interactive ancestor wheel with a fictional family tree">
+<link rel="stylesheet" href="app.css?v=6-1cfb0f1-accueil">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 </head>
 <body>
@@ -27,6 +42,7 @@
   </div>
   <p class="alternative"><a href="https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-6/AncestorScope-local.html" data-t="telecharger_mac">Télécharger pour Mac</a><a href="https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-6/AncestorScope-local.html" data-t="telecharger_windows">Télécharger pour Windows</a><small data-t="ouvrir_local">Ouvrez le fichier téléchargé par double-clic. Aucun logiciel à installer.</small></p>
   <label class="masquage"><input id="masquer" type="checkbox"> <span data-t="masquer">Masquer les personnes vivantes</span></label>
+  <figure class="apercu"><img src="apercu.jpg" alt="" width="1000" height="1000"><figcaption data-t="legende">Arbre fictif</figcaption></figure>
 </section>
 <p id="etat" role="status">Chargement…</p>
 <noscript>Activez JavaScript dans votre navigateur pour ouvrir le disque. / Enable JavaScript to open the wheel.</noscript>
@@ -37,8 +53,21 @@
 </section>
 <p><button id="enregistrer" data-t="enregistrer" hidden></button></p>
 <iframe id="vue" src="vue.html" sandbox="allow-scripts allow-downloads allow-modals" title="Disque / Disc"></iframe>
+<section class="vitrine">
+  <div class="atouts">
+    <article><h2 data-t="atout1_titre">Votre fichier reste chez vous</h2><p data-t="atout1_texte">Votre GEDCOM est lu par votre navigateur, sur votre ordinateur.</p></article>
+    <article><h2 data-t="atout2_titre">Ni compte, ni installation</h2><p data-t="atout2_texte">Ouvrez la page, choisissez votre fichier, l’arbre s’affiche.</p></article>
+    <article><h2 data-t="atout3_titre">Aussi hors ligne</h2><p data-t="atout3_texte">Une version à télécharger fonctionne sans connexion.</p></article>
+  </div>
+  <h2 data-t="etapes_titre">En trois étapes</h2>
+  <ol>
+    <li data-t="etape1">Exportez votre arbre au format GEDCOM depuis votre logiciel de généalogie.</li>
+    <li data-t="etape2">Ouvrez ce fichier ici.</li>
+    <li data-t="etape3">Parcourez vos ancêtres, cherchez un nom, imprimez ou exportez le disque.</li>
+  </ol>
+</section>
 </main>
-<script src="app.js?v=6-1cfb0f1" type="module"></script>
+<script src="app.js?v=6-1cfb0f1-accueil" type="module"></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" crossorigin="anonymous" data-cf-beacon='{"token":"0c2697398e734e7692832a3a176ecea8","spa":false}'></script>
 </body>
 </html>

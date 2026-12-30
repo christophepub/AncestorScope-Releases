@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de" data-racine="../">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval' https://static.cloudflareinsights.com/beacon.min.js; worker-src blob:; connect-src 'self' https://cloudflareinsights.com/cdn-cgi/rum; frame-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://ancestorscope.com/de/">
+<link rel="alternate" hreflang="x-default" href="https://ancestorscope.com/">
+<link rel="alternate" hreflang="fr" href="https://ancestorscope.com/fr/">
+<link rel="alternate" hreflang="en" href="https://ancestorscope.com/en/">
+<link rel="alternate" hreflang="de" href="https://ancestorscope.com/de/">
+<link rel="alternate" hreflang="es" href="https://ancestorscope.com/es/">
+<link rel="alternate" hreflang="pt" href="https://ancestorscope.com/pt/">
+<title>AncestorScope · GEDCOM-Stammbaum erkunden</title>
+<meta name="description" content="Öffnen Sie Ihre GEDCOM-Datei und erkunden Sie Ihren Stammbaum als interaktive Kreisgrafik. Die Datei bleibt auf Ihrem Gerät, ohne Installation und Konto.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ancestorscope.com/de/">
+<meta property="og:title" content="AncestorScope · GEDCOM-Stammbaum erkunden">
+<meta property="og:description" content="Öffnen Sie Ihre GEDCOM-Datei und erkunden Sie Ihren Stammbaum als interaktive Kreisgrafik. Die Datei bleibt auf Ihrem Gerät, ohne Installation und Konto.">
+<meta property="og:image" content="https://repository-images.githubusercontent.com/1516332818/627354eb-83e3-485f-add0-fd6ba0cf8531">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="AncestorScope — Interactive ancestor wheel with a fictional family tree">
+<link rel="stylesheet" href="../app.css?v=6-1cfb0f1-accueil">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
+</head>
+<body>
+<header>
+  <span class="marque"><img src="../logo.svg" alt="" width="32" height="32">AncestorScope</span>
+  <select id="langue" aria-label="Langue / Language" disabled></select>
+</header>
+<main>
+<section class="accueil">
+  <small data-t="prototype">Pilotversion</small>
+  <h1 data-t="titre">Entdecken Sie Ihren Stammbaum</h1>
+  <p data-t="confidentialite">Ihre GEDCOM-Datei bleibt auf Ihrem Gerät. Ohne Installation und Benutzerkonto. Cloudflare Web Analytics misst Besuche auf dieser Seite ohne Cookies.</p>
+  <div class="actions">
+    <button id="ouvrir-fichier" class="principal" data-t="ouvrir" disabled>Meine GEDCOM-Datei öffnen</button>
+    <input id="fichier" type="file" accept=".ged,.gedcom" hidden disabled>
+    <button id="demo" data-t="demo" disabled>Mit einem fiktiven Stammbaum ausprobieren</button>
+  </div>
+  <p class="alternative"><a href="https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-6/AncestorScope-local.html" data-t="telecharger_mac">Für Mac herunterladen</a><a href="https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-6/AncestorScope-local.html" data-t="telecharger_windows">Für Windows herunterladen</a><small data-t="ouvrir_local">Öffnen Sie die heruntergeladene Datei per Doppelklick. Es ist keine Installation nötig.</small></p>
+  <label class="masquage"><input id="masquer" type="checkbox"> <span data-t="masquer">Lebende Personen ausblenden</span></label>
+  <figure class="apercu"><img src="../apercu.jpg" alt="" width="1000" height="1000"><figcaption data-t="legende">Fiktiver Stammbaum</figcaption></figure>
+</section>
+<p id="etat" role="status">Chargement…</p>
+<noscript>Activez JavaScript dans votre navigateur pour ouvrir le disque. / Enable JavaScript to open the wheel.</noscript>
+<section id="centre" hidden>
+  <label><span data-t="chercher">Person im Mittelpunkt der Ahnenscheibe</span> <input id="recherche" type="search" autocomplete="off"></label>
+  <p id="note-masque" data-t="note_masque" hidden>Ausgeblendete lebende Personen erscheinen nicht in den Vorschlägen. Wählen Sie die Person im Mittelpunkt vor dem Ausblenden.</p>
+  <ul id="resultats"></ul>
+</section>
+<p><button id="enregistrer" data-t="enregistrer" hidden>Ahnenscheibe speichern (HTML)</button></p>
+<iframe id="vue" src="../vue.html" sandbox="allow-scripts allow-downloads allow-modals" title="Disque / Disc"></iframe>
+<section class="vitrine">
+  <div class="atouts">
+    <article><h2 data-t="atout1_titre">Ihre Datei bleibt bei Ihnen</h2><p data-t="atout1_texte">Ihr Browser liest die GEDCOM-Datei auf Ihrem eigenen Gerät.</p></article>
+    <article><h2 data-t="atout2_titre">Ohne Konto und Installation</h2><p data-t="atout2_texte">Seite öffnen, Datei auswählen, der Stammbaum erscheint.</p></article>
+    <article><h2 data-t="atout3_titre">Auch offline</h2><p data-t="atout3_texte">Eine Version zum Herunterladen funktioniert ohne Verbindung.</p></article>
+  </div>
+  <h2 data-t="etapes_titre">In drei Schritten</h2>
+  <ol>
+    <li data-t="etape1">Exportieren Sie Ihren Stammbaum als GEDCOM-Datei aus Ihrer Genealogie-Software.</li>
+    <li data-t="etape2">Öffnen Sie die Datei hier.</li>
+    <li data-t="etape3">Vorfahren erkunden, Namen suchen, Scheibe drucken oder exportieren.</li>
+  </ol>
+</section>
+</main>
+<script src="../app.js?v=6-1cfb0f1-accueil" type="module"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" crossorigin="anonymous" data-cf-beacon='{"token":"0c2697398e734e7692832a3a176ecea8","spa":false}'></script>
+</body>
+</html>

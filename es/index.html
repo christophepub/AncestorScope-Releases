@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es" data-racine="../">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval' https://static.cloudflareinsights.com/beacon.min.js; worker-src blob:; connect-src 'self' https://cloudflareinsights.com/cdn-cgi/rum; frame-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://ancestorscope.com/es/">
+<link rel="alternate" hreflang="x-default" href="https://ancestorscope.com/">
+<link rel="alternate" hreflang="fr" href="https://ancestorscope.com/fr/">
+<link rel="alternate" hreflang="en" href="https://ancestorscope.com/en/">
+<link rel="alternate" hreflang="de" href="https://ancestorscope.com/de/">
+<link rel="alternate" hreflang="es" href="https://ancestorscope.com/es/">
+<link rel="alternate" hreflang="pt" href="https://ancestorscope.com/pt/">
+<title>AncestorScope · Explora tu árbol genealógico GEDCOM</title>
+<meta name="description" content="Abre tu archivo GEDCOM y explora tu árbol genealógico en un disco interactivo. Tu archivo se queda en tu dispositivo, sin instalación ni cuenta.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ancestorscope.com/es/">
+<meta property="og:title" content="AncestorScope · Explora tu árbol genealógico GEDCOM">
+<meta property="og:description" content="Abre tu archivo GEDCOM y explora tu árbol genealógico en un disco interactivo. Tu archivo se queda en tu dispositivo, sin instalación ni cuenta.">
+<meta property="og:image" content="https://repository-images.githubusercontent.com/1516332818/627354eb-83e3-485f-add0-fd6ba0cf8531">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="AncestorScope — Interactive ancestor wheel with a fictional family tree">
+<link rel="stylesheet" href="../app.css?v=6-1cfb0f1-accueil">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
+</head>
+<body>
+<header>
+  <span class="marque"><img src="../logo.svg" alt="" width="32" height="32">AncestorScope</span>
+  <select id="langue" aria-label="Langue / Language" disabled></select>
+</header>
+<main>
+<section class="accueil">
+  <small data-t="prototype">Versión piloto</small>
+  <h1 data-t="titre">Explora tu árbol genealógico</h1>
+  <p data-t="confidentialite">Tu archivo GEDCOM se queda en tu dispositivo. No necesitas instalar nada ni crear una cuenta. Cloudflare Web Analytics mide las visitas a esta página sin cookies.</p>
+  <div class="actions">
+    <button id="ouvrir-fichier" class="principal" data-t="ouvrir" disabled>Abrir mi archivo GEDCOM</button>
+    <input id="fichier" type="file" accept=".ged,.gedcom" hidden disabled>
+    <button id="demo" data-t="demo" disabled>Probar con un árbol ficticio</button>
+  </div>
+  <p class="alternative"><a href="https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-6/AncestorScope-local.html" data-t="telecharger_mac">Descargar para Mac</a><a href="https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-6/AncestorScope-local.html" data-t="telecharger_windows">Descargar para Windows</a><small data-t="ouvrir_local">Abre el archivo descargado con un doble clic. No hace falta instalar ningún programa.</small></p>
+  <label class="masquage"><input id="masquer" type="checkbox"> <span data-t="masquer">Ocultar a las personas vivas</span></label>
+  <figure class="apercu"><img src="../apercu.jpg" alt="" width="1000" height="1000"><figcaption data-t="legende">Árbol ficticio</figcaption></figure>
+</section>
+<p id="etat" role="status">Chargement…</p>
+<noscript>Activez JavaScript dans votre navigateur pour ouvrir le disque. / Enable JavaScript to open the wheel.</noscript>
+<section id="centre" hidden>
+  <label><span data-t="chercher">Persona en el centro de la rueda</span> <input id="recherche" type="search" autocomplete="off"></label>
+  <p id="note-masque" data-t="note_masque" hidden>Las personas vivas ocultas no aparecen entre las sugerencias. Elige a la persona central antes de ocultarlas.</p>
+  <ul id="resultats"></ul>
+</section>
+<p><button id="enregistrer" data-t="enregistrer" hidden>Guardar la rueda (HTML)</button></p>
+<iframe id="vue" src="../vue.html" sandbox="allow-scripts allow-downloads allow-modals" title="Disque / Disc"></iframe>
+<section class="vitrine">
+  <div class="atouts">
+    <article><h2 data-t="atout1_titre">Tu archivo se queda contigo</h2><p data-t="atout1_texte">Tu navegador lee el GEDCOM en tu propio dispositivo.</p></article>
+    <article><h2 data-t="atout2_titre">Sin cuenta ni instalación</h2><p data-t="atout2_texte">Abre la página, elige tu archivo y aparece tu árbol.</p></article>
+    <article><h2 data-t="atout3_titre">También sin conexión</h2><p data-t="atout3_texte">Una versión descargable funciona sin conexión.</p></article>
+  </div>
+  <h2 data-t="etapes_titre">En tres pasos</h2>
+  <ol>
+    <li data-t="etape1">Exporta tu árbol en formato GEDCOM desde tu programa de genealogía.</li>
+    <li data-t="etape2">Abre ese archivo aquí.</li>
+    <li data-t="etape3">Recorre tus antepasados, busca un nombre, imprime o exporta el disco.</li>
+  </ol>
+</section>
+</main>
+<script src="../app.js?v=6-1cfb0f1-accueil" type="module"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" crossorigin="anonymous" data-cf-beacon='{"token":"0c2697398e734e7692832a3a176ecea8","spa":false}'></script>
+</body>
+</html>

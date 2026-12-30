@@ -61,3 +61,22 @@ h1 { font-size: clamp(1.7rem, 4vw, 2.55rem); }
 #vue { background: #080f1c; }
 /* Un seul défilement : la page. Le disque prend toute la hauteur de la fenêtre, sous les commandes. */
 #vue.visible { height: 100vh; height: 100dvh; min-height: 22rem; }
+
+/* Accueil : disque à droite du texte, puis atouts et étapes. Tout disparaît quand un disque est affiché. */
+.apercu { margin: 1.5rem auto 0; width: min(100%, 30rem); text-align: center; }
+.apercu img { display: block; width: 100%; height: auto; border-radius: 50%; box-shadow: 0 0 4rem #1b6f8a55; }
+.apercu figcaption { margin-top: .5rem; font-size: .8rem; color: #8aa1b5; }
+@media (min-width: 56rem) {
+  .accueil { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 34rem; padding-right: 50%; }
+  .apercu { position: absolute; right: 2.5rem; top: 50%; width: min(42%, 31rem); margin: 0; transform: translateY(-50%); }
+  h1 { font-size: clamp(2.4rem, 4.4vw, 3.6rem); }
+}
+.vitrine { margin: 2.5rem 0 3rem; }
+.vitrine h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+.vitrine p, .vitrine li { color: #b6c8d8; line-height: 1.55; margin: 0; }
+.atouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin-bottom: 2.5rem; }
+.atouts article { padding: 1.25rem; border: 1px solid #2c4157; border-radius: 1rem; background: #101a2c; }
+.vitrine ol { padding-left: 1.3rem; }
+.vitrine li { margin: .35rem 0; }
+.disque-actif .vitrine, .disque-actif .apercu { display: none; }
+.disque-actif .accueil { position: static; flex-direction: row; justify-content: flex-start; min-height: 0; padding: .4rem .6rem; }

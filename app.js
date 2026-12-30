@@ -1,6 +1,9 @@
 // Interface du prototype. Aucun stockage, aucune donnée dans les URL, aucun message dans la console.
 const $ = id => document.getElementById(id);
-const base = new URL("./", location.href).href;
+// Les pages par langue (/en/, /de/…) chargent les fichiers depuis la racine et gardent leur langue.
+const {racine = "./"} = document.documentElement.dataset;
+const base = new URL(racine, new URL("./", location.href).href).href;
+const languePage = racine === "./" ? null : document.documentElement.lang;
 const attente = new Map();
 let textes, ouvrier, centre = null, page = null, etat = ["demarrage"], suivant = 0, exemple;
 let calcul = 0, saisie = 0;  // seules les réponses au dernier disque et à la dernière recherche comptent
@@ -11,7 +14,7 @@ function languesDisponibles(installees) {
   const choix = Object.keys(textes).filter(code => installees.includes(code));
   if (!choix.length) throw new Error("langues");
   selecteur.replaceChildren(...choix.map(code => new Option(textes[code].langue, code)));
-  const preference = navigator.language.toLowerCase().split("-")[0];
+  const preference = languePage || navigator.language.toLowerCase().split("-")[0];
   selecteur.value = [preference, "en", "fr", ...choix].find(code => choix.includes(code));
 }
 
@@ -154,15 +157,15 @@ $("enregistrer").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
-textes = await (await fetch("textes.json")).json();
-languesDisponibles(["fr", "en"]);
+textes = await (await fetch(base + "textes.json")).json();
+languesDisponibles(["fr", "en", languePage]);
 traduire();
 try {
-  const source = await (await fetch("worker.js", { cache: "no-cache" })).text();
+  const source = await (await fetch(base + "worker.js", { cache: "no-cache" })).text();
   ouvrier = new Worker(URL.createObjectURL(new Blob([source], { type: "text/javascript" })), { type: "module" });
   ouvrier.onmessage = ({ data }) => { attente.get(data.id)(data.r); attente.delete(data.id); };
   ouvrier.onerror = () => { occuper(true); dire("indisponible"); };
-  const reponse = await fetch("exemple-fictif.ged");
+  const reponse = await fetch(base + "exemple-fictif.ged");
   exemple = new Uint8Array(await reponse.arrayBuffer());
   const mesures = await demander("demarrer", { base });
   if (mesures.erreur) throw new Error();
