@@ -179,7 +179,7 @@ function quitterArbre() {
   fichierActuel = null;
   effacer();
   $("centre").hidden = true;
-  document.body.classList.remove("choisir-centre");
+  document.body.classList.remove("disque-actif", "choisir-centre");
   dire("lecture");
   return calcul;
 }
