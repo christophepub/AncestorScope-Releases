@@ -79,7 +79,7 @@ async function moduleEmbarque(nom) {
     app = remplacer(app, 'new URL("./", location.href).href', '"https://ancestorscope.invalid/"')
     app = remplacer(app, 'await (await fetch("textes.json")).json()', json.dumps(textes, ensure_ascii=False))
     app = remplacer(
-        app, 'const source = await (await fetch("worker.js")).text();',
+        app, 'const source = await (await fetch("worker.js", { cache: "no-cache" })).text();',
         'const chargeur = document.getElementById("moteur-local");\n'
         '  const source = chargeur.textContent;\n  chargeur.remove();',
     )
@@ -145,6 +145,10 @@ async function moduleEmbarque(nom) {
         '<details class="alternative"><summary>Licences / Licenses</summary>'
         '<pre style="white-space:pre-wrap">' + html.escape(mentions) + '</pre></details>\n</main>',
     )
+    page, compte = re.subn(r'<script src="app\.js(?:\?v=[a-zA-Z0-9._-]+)?" type="module"></script>',
+                           '<script src="app.js" type="module"></script>', page)
+    if compte != 1:
+        raise ValueError("Script du pilote attendu")
     payload = re.sub(r"</script", r"<\\/script", worker, flags=re.IGNORECASE)
     return remplacer(
         page, '<script src="app.js" type="module"></script>',

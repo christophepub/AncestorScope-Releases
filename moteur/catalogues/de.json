@@ -1,0 +1,10 @@
+{
+  "id": "de",
+  "order": 4,
+  "labels": {"fr": "Allemagne", "en": "Germany", "de": "Deutschland", "es": "Alemania", "pt": "Alemanha"},
+  "include": ["int.ww1", "int.ww2"],
+  "events": [
+    {"id": "de.weimar-constitution", "from": 1919, "to": 1919, "labels": {"fr": "Constitution de Weimar", "en": "Weimar Constitution", "de": "Weimarer Reichsverfassung", "es": "Constitución de Weimar", "pt": "Constituição de Weimar"}, "source": "https://www.bundestag.de/dokumente/textarchiv/1919-07-31-reichsverfassung-652448", "scope": {"states": ["DE"]}},
+    {"id": "de.reunification", "from": 1990, "to": 1990, "labels": {"fr": "Réunification allemande", "en": "German reunification", "de": "Deutsche Wiedervereinigung", "es": "Reunificación alemana", "pt": "Reunificação alemã"}, "source": "https://www.bundesregierung.de/breg-de/schwerpunkte/deutsche-einheit/die-einheit-ist-wirklichkeit-432814", "scope": {"states": ["DE"]}}
+  ]
+}

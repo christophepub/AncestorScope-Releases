@@ -27,7 +27,9 @@ ADRESSE_SIGNALEMENT = ""
 
 
 def charger_langues():
-    fichiers = sorted((ICI / "i18n").glob("*.json"), key=lambda f: (f.stem != REFERENCE, f.stem))
+    # Garder les deux premiers numéros du menu lors de l'installation d'une traduction.
+    fichiers = sorted((ICI / "i18n").glob("*.json"),
+                      key=lambda f: (0 if f.stem == REFERENCE else 1 if f.stem == "en" else 2, f.stem))
     if not fichiers or fichiers[0].stem != REFERENCE:
         sys.exit("Fichier i18n/fr.json manquant / i18n/fr.json is missing.")
     return {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in fichiers}
@@ -640,13 +642,29 @@ def personnes_du_gedcom(chemin):
     return personnes
 
 
-def personnes_actives(r):
+def horodatage_gedcom(valeur):
+    """Millisecondes depuis l’époque Unix, représentables par Date dans le navigateur."""
+    if type(valeur) in (int, float) and abs(valeur) <= 8_640_000_000_000_000 and int(valeur) == valeur:
+        return int(valeur)
+    return None
+
+
+def modification_gedcom(chemin):
+    try:
+        return horodatage_gedcom(chemin.stat().st_mtime_ns // 1_000_000)
+    except OSError:
+        return None
+
+
+def personnes_actives(r, *, avec_date=False):
     """L'arbre de travail s'il est activé (ajouts et corrections compris), sinon le GEDCOM du dossier."""
     if not r.get("arbre_travail"):
-        return personnes_du_gedcom(chercher_gedcom())
+        chemin = chercher_gedcom()
+        personnes = personnes_du_gedcom(chemin)
+        return (personnes, modification_gedcom(chemin)) if avec_date else personnes
     import arbre, carnet
     try:
-        return arbre.personnes_actives(r)
+        return arbre.personnes_actives(r, avec_date=avec_date)
     except carnet.Refus as e:
         # Jamais de repli silencieux sur un GEDCOM choisi par son nom ou sa date.
         sys.exit(tr(e.cle, **e.valeurs))
@@ -819,7 +837,7 @@ def main():
     if aide_ou_signalement(sys.argv[1:]):
         return
     r = reglages()
-    personnes = personnes_actives(r)
+    personnes, date_gedcom = personnes_actives(r, avec_date=True)
     centre = r.get("centre")
     if centre not in personnes:
         sys.exit(tr("center_missing"))
@@ -847,7 +865,7 @@ def main():
         print(tr("notes_private"))
     page, ancetres = construire(personnes, centres, montrer_vivants(r), coffre,
                                 LANGUE, [c for c in pays if c in connus], historique, suivi, r.get("arbre"),
-                                preuves=preuves_actives(r), constats=coherence_active(r))
+                                preuves=preuves_actives(r), constats=coherence_active(r), date_gedcom=date_gedcom)
     sortie = ICI / "disque.html"
     sortie.write_text(page, encoding="utf-8")
     print(tr("done", count=ancetres, total=len(personnes), file=sortie))
@@ -897,13 +915,14 @@ def donnees_notes(personnes, centres, montrer, rang):
 
 
 def construire(personnes, centres, montrer, coffre, langue, pays, historique, suivi=None, arbre=None, demo=False,
-               carnet_page=True, preuves=None, constats=None):
+               carnet_page=True, preuves=None, constats=None, date_gedcom=None):
     """Renvoie la page HTML autonome et le nombre d'ancêtres. Les données restent neutres en langue.
 
     Avec `suivi` (enquêtes d'un carnet, par centre), les notes ne sont pas lues."""
     N, tables, ancetres = calculer(personnes, centres, montrer, coffre, suivi, preuves)
     page = habiller(N, tables, bool(coffre) or bool(suivi), langue, pays, historique,
-                    modele_masque(personnes, centres, montrer, coffre, suivi, N))
+                    modele_masque(personnes, centres, montrer, coffre, suivi, N),
+                    date_gedcom=date_gedcom, demo=demo)
     if constats is not None:
         page = ajouter_constats(page, personnes, montrer, constats)
     if carnet_page:
@@ -1046,12 +1065,13 @@ def ajouter_mes_enquetes(page, personnes, centres, montrer, arbre=None, demo=Fal
     return page.rstrip("\n") + "\n<script>\nconst CARNET=" + identites + ";\n" + script + "</script>\n"
 
 
-def habiller(N, tables, avec_notes, langue, pays, historique, masque):
+def habiller(N, tables, avec_notes, langue, pays, historique, masque, *, date_gedcom=None, demo=False):
     gabarit = (ICI / "gabarit.html").read_text(encoding="utf-8")
     remplacements = {
         "DONNEES": N, "CENTRES": tables, "MASQUE": masque, "CATALOGUES": historique,
         "I18N": {c: {k: l[k] for k in ("meta", "gedcom", "ui")} for c, l in LANGUES.items()},
-        "CONFIG": {"lang": langue, "countries": pays, "notes": avec_notes, "version": VERSION, "support": ADRESSE_SIGNALEMENT},
+        "CONFIG": {"lang": langue, "countries": pays, "notes": avec_notes, "version": VERSION, "support": ADRESSE_SIGNALEMENT,
+                   "gedcomModified": None if demo else horodatage_gedcom(date_gedcom), "gedcomDemo": demo},
     }
     assert all(f"/*{nom}*/" in gabarit for nom in remplacements)
     # Une seule passe : un texte saisi qui imiterait un marqueur n'est jamais remplacé.

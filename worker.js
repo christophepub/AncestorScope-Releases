@@ -7,7 +7,7 @@ async function demarrer(base) {
   const py = await loadPyodide({ indexURL: base + "pyodide/" });
   const interprete = performance.now();
   const lire = async chemin => {
-    const reponse = await fetch(base + "moteur/" + chemin);
+    const reponse = await fetch(base + "moteur/" + chemin, { cache: "no-cache" });
     if (!reponse.ok) throw new Error("ressource");
     return new Uint8Array(await reponse.arrayBuffer());
   };
@@ -19,12 +19,13 @@ async function demarrer(base) {
   });
   py.runPython("import sys; sys.path.insert(0, '/moteur'); import moteur_web");
   api = py.pyimport("moteur_web");
-  return { interprete: interprete - debut, moteur: performance.now() - interprete, python: py.runPython("sys.version.split()[0]") };
+  return { interprete: interprete - debut, moteur: performance.now() - interprete, python: py.runPython("sys.version.split()[0]"),
+           langues: JSON.parse(api.langues_disponibles()) };
 }
 
 const actions = {
   demarrer: m => demarrer(m.base),
-  ouvrir: m => api.ouvrir(m.octets),
+  ouvrir: m => api.ouvrir(m.octets, m.dateGedcom, m.fictif),
   chercher: m => api.chercher(m.question, m.montrer),
   disque: m => api.construire_disque(m.centre, m.langue, m.montrer),
 };

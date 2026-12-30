@@ -4,13 +4,20 @@ import json, pathlib
 import disque
 
 personnes, masquees, en_vie = {}, {}, set()
+date_gedcom, demo = None, False
 historique = disque.charger_historique()
 
 
-def ouvrir(octets):
+def langues_disponibles():
+    """Codes des ressources livrées avec le moteur, indépendamment des catalogues."""
+    return json.dumps(list(disque.LANGUES))
+
+
+def ouvrir(octets, modification=None, fictif=False):
     """Lit un GEDCOM depuis la mémoire. Le nom du fichier choisi n'est jamais transmis ici."""
-    global personnes, masquees, en_vie
+    global personnes, masquees, en_vie, date_gedcom, demo
     personnes, masquees, en_vie = {}, {}, set()
+    date_gedcom, demo = disque.horodatage_gedcom(modification), bool(fictif)
     f = pathlib.Path("/tmp/arbre.ged")
     f.parent.mkdir(exist_ok=True)
     f.write_bytes(bytes(octets.to_py() if hasattr(octets, "to_py") else octets))
@@ -41,5 +48,6 @@ def chercher(question, montrer):
 def construire_disque(centre, langue, montrer):
     disque.LANGUE = langue
     # Périmètre du prototype : le disque seul. Ni carnet, ni sources, ni constats de cohérence.
-    page, ancetres = disque.construire(personnes, [centre], montrer, "", langue, ["fr"], historique, carnet_page=False)
+    page, ancetres = disque.construire(personnes, [centre], montrer, "", langue, ["fr"], historique,
+                                         demo=demo, carnet_page=False, date_gedcom=date_gedcom)
     return json.dumps({"page": page, "ancetres": ancetres}, ensure_ascii=False)

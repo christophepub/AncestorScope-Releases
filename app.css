@@ -59,12 +59,5 @@ h1 { font-size: clamp(1.7rem, 4vw, 2.55rem); }
 .disque-actif #enregistrer { min-height: 1.9rem; padding: .18rem .55rem; }
 #resultats:empty { display: none; }
 #vue { background: #080f1c; }
-@media (min-height: 420px) {
-  /* Le disque occupe la place laissée par les commandes, quel que soit leur retour à la ligne. */
-  body:has(#vue.visible) { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-  body:has(#vue.visible) header { flex: 0 0 auto; }
-  body:has(#vue.visible) main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-  body:has(#vue.visible) main > :not(#vue) { flex-shrink: 0; }
-  #vue.visible { flex: 1 1 0; height: auto; min-height: 0; }
-  #resultats { max-height: 18dvh; overflow-y: auto; }
-}
+/* Un seul défilement : la page. Le disque prend toute la hauteur de la fenêtre, sous les commandes. */
+#vue.visible { height: 100vh; height: 100dvh; min-height: 22rem; }

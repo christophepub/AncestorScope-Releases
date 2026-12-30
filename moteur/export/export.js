@@ -114,7 +114,7 @@ function dessiner(o){
 
  // Zone à représenter, en unités du disque. La vue cadrée reprend l'écran, sans le panneau latéral.
  let zone;
- if(o.vue==="cadree")zone=[(-innerWidth/2-px)/z,(-innerHeight/2-py)/z,(innerWidth/2-(innerWidth>700?340:0)-px)/z,(innerHeight/2-py)/z];
+ if(o.vue==="cadree")zone=[(-innerWidth/2-px)/z,(-innerHeight/2+$("bandeau").offsetHeight-py)/z,(innerWidth/2-($("side").hidden||innerWidth<700?0:340)-px)/z,(innerHeight/2-py)/z];
  else if(branche){const pts=[];const[a,b]=angles(branche),r0=R[prof(branche)-1];
   for(let k=0;k<=24;k++){const u=a+(b-a)*k/24+rot;for(const r of [r0,R[G]])pts.push([r*Math.cos(u),r*Math.sin(u)])}
   zone=[Math.min(...pts.map(p=>p[0])),Math.min(...pts.map(p=>p[1])),Math.max(...pts.map(p=>p[0])),Math.max(...pts.map(p=>p[1]))]}
@@ -131,7 +131,7 @@ function dessiner(o){
  const entete=[...couper(titre,tTitre,utile.w).map(s=>[s,tTitre,T.encre]),...couper(contexte.join(" · "),tInfo,utile.w).map(s=>[s,tInfo,T.doux])];
  if(o.texte.trim())entete.push(...couper(o.texte.trim(),tInfo,utile.w).map(s=>[s,tInfo,T.encre]));
  const hEntete=entete.reduce((h,e)=>h+e[1]*1.35,0)+2*u;
- const items=o.legende?[["x_legend_priority",T.pr,o.marques],["x_legend_check",T.dk,o.marques],["legend_empty",T.vide,true],["legend_unknown",T.case,cases.some(c=>c.i===undefined&&atteste(c.s))],["x_legend_implex",T.implexe,!!D]].filter(e=>e[2]):[];
+ const items=o.legende?[["x_legend_priority",T.pr,o.marques],["x_legend_check",T.dk,o.marques&&etat.rose],["legend_empty",T.vide,true],["legend_unknown",T.case,cases.some(c=>c.i===undefined&&atteste(c.s))],["x_legend_implex",T.implexe,!!D]].filter(e=>e[2]):[];
  const lignesLegende=[[]];{let l=0;for(const[k,c]of items){const s=t(k),w=tInfo*1.8+largeur(s,tInfo)+tInfo*2;if(l+w>utile.w&&l){lignesLegende.push([]);l=0}lignesLegende.at(-1).push([s,c,w]);l+=w}}
  const hLegende=items.length?lignesLegende.length*tInfo*1.7+2*u:0;
 
@@ -174,14 +174,14 @@ function dessiner(o){
   noter(taille);disque.push({t:s,taille,color,lettres})};
 
  // Une case dont un chemin arrive par un ruban porte ses alertes à part, chemin par chemin.
- const aPart=c=>D&&(c.sosas.length>1||D.liens.some(l=>l.vers===c&&!l.commun));
+ const aPart=c=>D&&(c.sosas.length>1||etat.arrivant(D).get(c)?.some(l=>!l.commun));
  const arrivantes=D?etat.jonctions(D):new Map(),bus=D?etat.familles(D):null;
  // Flèche de filiation, du parent (rayon r1) vers l'enfant (r0).
  const fleche=(m,r1,r0,coul,gras)=>{const h=r1-r0,u=Math.cos(m),v=Math.sin(m),p=Math.min(h*.4,2.6),haut=r1-h*.12,bas=r0+h*.12;
   const pt=(r,l=0)=>[cx+r*u-l*v,cy+r*v+l*u];
   forme([["M",...pt(haut)],["L",...pt(bas+p*.8)]],null,coul,fin*gras*1.5);
   forme([["M",...pt(bas)],["L",...pt(bas+p,p*.65)],["L",...pt(bas+p,-p*.65)],["Z"]],coul)};
- for(const c of cases){const{s,sosas,i,g,a,b}=c,r0=R[g-1]*k,r1=R[g]*k;
+ for(const c of cases){let{s,sosas,i,g,a,b}=c,r0=R[g-1]*k,r1=R[g]*k;
   const prouve=i===undefined&&atteste(s);
   if(i===undefined&&!prouve&&ferme(s))continue;
   const cache=masque(i),suivi=sosas.some(q=>etat.lignes.has(q)),entrees=arrivantes.get(c),base=bus?.bases.has(c)?r0+(r1-r0)*bus.bases.get(c):entrees?r0+(r1-r0)*etat.BANDE:r0;
@@ -195,15 +195,16 @@ function dessiner(o){
   if(etat.actif&&garde&&!vide)fond=T.choix;
   forme(quartier(cx,cy,r0,r1,a,b),teinte(fond),teinte(suivi?T.violet:T.trait),suivi?fin*2.5:fin);
   {const petit=Math.min(r1-r0,(b-a)*r0),l=Math.max(.2,Math.min(2.2*k*4,petit*.07));let j=0;
-   for(const[oui,c,pointille]of[[marque.pr,T.pr,false],[marque.dk,T.dk,true]]){if(!oui)continue;const d=l*(.8+1.6*j++),da=d/((r0+r1)/2);
+   for(const[oui,c,pointille]of[[marque.pr,T.pr,false],[marque.dk&&etat.rose,T.dk,true]]){if(!oui)continue;const d=l*(.8+1.6*j++),da=d/((r0+r1)/2);
     const q=quartier(cx,cy,r0+d,r1-d,a+da,b-da);forme(q,null,teinte(c),l,pointille?[l*3,l*1.5]:undefined)}}
   if(vide)continue;
   if(entrees)for(const l of entrees)if(l.commun&&!l.bus){const violet=l.sosas.some(q=>etat.lignes.has(q));
    if(violet)forme(arc([],cx,cy,r0+fin*2,l.commun[0]+.006,l.commun[1]-.006,true),null,teinte(T.violet),fin*4);
    fleche((l.commun[0]+l.commun[1])/2,base,r0,teinte(violet?T.violet:T.encre),violet?1.8:1)}
   const qc=prouve?INCONNU:i;
-  const m=(a+b)/2,rm=(base+r1)/2,arcL=rm*(b-a),ep=r1-base,an=annees(qc);
-  if(g<=4){const tp=ep*.19,place=rm*Math.min(b-a,Math.PI*1.8)*.9;
+  const zone=bus?.textes.get(c);if(zone){a=zone.a??a;b=zone.b??b;r1=zone.haut*k}
+  const bas=zone?.bas!==undefined?zone.bas*k:base,m=(a+b)/2,rm=(bas+r1)/2,arcL=rm*(b-a),ep=r1-bas,an=annees(qc);
+  if(g<=4){const tp=ep*(zone?zone.bas!==undefined?.31:.24:.19),place=rm*Math.min(b-a,Math.PI*1.8)*.9;
    const nom=ajuster(qc,tp,place);if(!nom&&!an)continue;
    if(tp<minimum){infos.omis++;continue}
    const sens=Math.sin(m)>1e-9?-1:1,haut=an?sens*tp*.65:0;
@@ -238,7 +239,7 @@ function dessiner(o){
  if(bus)for(const f of bus){
   const pt=(r,a)=>[cx+r*k*Math.cos(a),cy+r*k*Math.sin(a)];
   const force=e=>etat.actif&&!e.liens.some(l=>l.sosas.some(q=>etat.retenu(q,l.vers.i)))?.25:1,suit=e=>e.liens.some(l=>l.sosas.some(q=>etat.lignes.has(q)));
-  const w=fin*3,trace=(d,c,fort,a)=>{forme(d,null,melange(c,T.fond,.25*a),w*(fort?4:3));forme(d,null,melange(c,T.fond,a),w*(fort?1.6:1))};
+  const w=fin*3,trace=(d,c,fort,a)=>{forme(d,null,melange(c,T.fond,.25*a),w*(fort?4.4:3.6));forme(d,null,melange(c,T.fond,a),w*(fort?2.1:1.4))};
   const rayon=s=>[["M",...pt(s.r0,s.a)],...s.ponts.flatMap(q=>{const h=f.pont,d=1.33*h/q;
     return[["L",...pt(q-h,s.a)],["C",...pt(q-h,s.a+d),...pt(q+h,s.a+d),...pt(q+h,s.a)]]}),["L",...pt(s.r1,s.a)]],courbe=(a,b)=>arc([],cx,cy,f.r*k,a,b,true);
   const noeud=(r,a,c)=>{const d=Math.max(.7,fin*3.2),[X,Y]=pt(r,a),u=Math.cos(a),v=Math.sin(a),q=(i,j)=>[X+i*u-j*v,Y+i*v+j*u];
@@ -247,20 +248,22 @@ function dessiner(o){
   for(const s of f.raccords)trace(rayon(s),T.trait,0,fort);
   trace(courbe(f.lo,f.hi),T.trait,0,fort);
   for(const e of f.enfants){const o=force(e),c=suit(e)?T.violet:T.trait;
-   if(suit(e))for(const s of f.raccords){trace(rayon(s),T.violet,1,o);trace(courbe(Math.min(s.a,e.a),Math.max(s.a,e.a)),T.violet,1,o)}
+   if(suit(e))for(const s of f.raccords){trace(rayon(s),T.violet,1,o);trace(courbe(Math.min(s.a,e.pied),Math.max(s.a,e.pied)),T.violet,1,o)}
+   // enfant sur l’anneau du couple : la branche remonte puis redescend sur son nom
+   if(e.meme){trace(rayon(e.montee),c,suit(e),o);trace(arc([],cx,cy,e.r*k,Math.min(e.a,e.pied),Math.max(e.a,e.pied),true),c,suit(e),o)}
    trace(rayon(e.seg),c,suit(e),o);
-   const p=Math.min(3,Math.abs(f.r-e.bout)*k*.7)/k;
-   forme([["M",...pt(e.bout,e.a)],["L",...pt(e.bout+p,e.a+p*.6/e.bout)],["L",...pt(e.bout+p,e.a-p*.6/e.bout)],["Z"]],melange(c,T.fond,o));
-   noeud(f.r,e.a,melange(c,T.fond,o))}
+   const p=Math.min(3.7,(e.r-e.bout)*k*.7)/k;
+   forme([["M",...pt(e.bout,e.a)],["L",...pt(e.bout+p,e.a+p*.65/e.bout)],["L",...pt(e.bout+p,e.a-p*.65/e.bout)],["Z"]],melange(c,T.fond,o));
+   noeud(f.r,e.pied,melange(c,T.fond,o))}
   for(const a of f.montants){noeud(f.r,a,base);noeud(f.haut,a,base)}}
  if(D){
   // Alerte limitée au chemin concerné : numéro(s), ★ prioritaire, ! à vérifier.
   const poses=[],boites=[];
   if(o.marques)for(const c of D.cases){if(!c.sosas.length||!aPart(c)||masque(c.i))continue;
-   const entrees=D.liens.filter(l=>l.vers===c),libres=c.sosas.filter(q=>!entrees.some(l=>l.sosas.includes(q)));
+   const entrees=etat.arrivant(D).get(c)||[],libres=c.sosas.filter(q=>!entrees.some(l=>l.sosas.includes(q)));
    for(const l of[...entrees,...libres.map(q=>({sosas:[q]}))]){
     const vus=l.sosas.filter(q=>{const e=enquete(q);return(e.pr||e.dk)&&(!etat.actif||etat.retenu(q,c.i))});if(!vus.length)continue;
-    const pr=vus.some(q=>enquete(q).pr),dk=vus.some(q=>enquete(q).dk),[a,b]=l.commun||[c.a,c.b],m=arrivees.has(l)?arrivees.get(l):(a+b)/2;
+    const pr=vus.some(q=>enquete(q).pr),dk=etat.rose&&vus.some(q=>enquete(q).dk);if(!pr&&!dk)continue;const [a,b]=l.commun||[c.a,c.b],m=arrivees.has(l)?arrivees.get(l):(a+b)/2;
     const r0=R[c.g-1]*k,ep=R[c.g]*k-r0,coul=dk?T.dk:T.pr,txt=(pr?"★":"")+(dk?"!":""),taille=Math.max(minimum,Math.min(ep*.11,3.5*u));
     if(l.commun&&!l.bus)forme(arc([],cx,cy,r0+fin*3,a+.012,b-.012,true),null,coul,fin*4,dk?[fin*12,fin*6]:undefined);
     const p=l.repere,r=p?p.r*k:r0+taille*.85+fin*3,w=(largeur(txt,taille)+taille*.6)/2,h=taille*.75;
@@ -281,8 +284,14 @@ function dessiner(o){
    const haut=-Math.PI/2,ecart=a=>Math.abs(((a-haut)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);
    let bords=D?D.cases.filter(c=>c.g===g).map(c=>c.a):[];
    if(vides.length&&(bords.length?bords:[haut]).some(a=>dansVide(g,a)))bords=cases.filter(c=>c.g===g).map(c=>c.a).filter(a=>!dansVide(g,a));
+   const r=(R[g-1]+R[g])/2*k,w=largeur(String(g),taille)+taille*.5;
+   // le numéro ne se pose ni sur un bus ni sur une pointe de flèche
+   if(D){const libre=a=>!etat.sousBus(D,g,a,w/2/r,taille*.9/k)&&!dansVide(g,a),dispo=bords.filter(libre);
+    bords=dispo.length?dispo:[haut,...cases.filter(c=>c.g===g).map(c=>c.a)].filter(libre);
+    // aucune place libre : mieux vaut un numéro en moins qu’une flèche cachée
+    if(!bords.length)continue}
    const an=bords.length?bords.reduce((m,a)=>ecart(a)<ecart(m)?a:m):haut;if(dansVide(g,an))continue;
-   const r=(R[g-1]+R[g])/2*k,w=largeur(String(g),taille)+taille*.5,x=cx+r*Math.cos(an),y=cy+r*Math.sin(an);
+   const x=cx+r*Math.cos(an),y=cy+r*Math.sin(an);
    forme(rect(x-w/2,y-taille*.7,w,taille*1.4),T.fond,T.trait,fin);noter(taille);texte(String(g),taille,x,y,0,T.encre)}}
  if(!branche){const retenu=!etat.actif||(!masque(CASE.get(1))&&etat.retenu(1,CASE.get(1))),teinte=c=>melange(c,T.fond,retenu?1:.2);
   forme(cercle(cx,cy,R[0]*k),teinte(etat.actif&&retenu?T.choix:T.case),teinte(T.trait),fin*2);
@@ -443,7 +452,7 @@ const champ=([k,cle,type])=>{const v=DEFAUTS[k];const e=type==="case"?`<input ty
  return`<label data-champ="${k}"><span data-i18n="${cle}"></span> ${e}</label>`};
 document.body.insertAdjacentHTML("beforeend",`<dialog id="exporter" aria-labelledby="x-h"><form id="x-reglages"><h3 id="x-h" data-i18n="x_dialog"></h3>${champs.map(champ).join("")}<p class="d" data-i18n="x_free_text_warning"></p></form>
 <div id="x-droite"><div id="x-apercu"></div><div id="x-infos" role="status"></div><div><button id="x-pdf" data-i18n="x_pdf"></button> <button id="x-svg" data-i18n="x_svg"></button> <button id="x-imprimer" data-i18n="x_print"></button> <button id="x-fermer" data-i18n="close"></button></div></div></dialog><div id="impression"></div>`);
-$("reset").insertAdjacentHTML("afterend",` <button id="x-ouvrir" data-i18n="x_open"></button>`);
+document.querySelector("#bandeau .signaler").insertAdjacentHTML("beforebegin",`<button id="x-ouvrir" data-i18n="x_open"></button>`);
 const boite=$("exporter"),formulaire=$("x-reglages"),el=k=>formulaire.elements[k];
 const reglages=()=>Object.fromEntries(champs.map(([k,,type])=>[k,type==="case"?el(k).checked:el(k).value]));
 let courant=null,urls=[],attente=0;

@@ -1,0 +1,11 @@
+{
+  "id": "es",
+  "order": 6,
+  "labels": {"fr": "Espagne", "en": "Spain", "de": "Spanien", "es": "España", "pt": "Espanha"},
+  "include": [],
+  "events": [
+    {"id": "es.second-republic", "from": 1931, "to": 1939, "labels": {"fr": "Seconde République espagnole", "en": "Second Spanish Republic", "de": "Zweite Spanische Republik", "es": "Segunda República Española", "pt": "Segunda República Espanhola"}, "source": "https://www.congreso.es/en/web/guest/cem/iirepesp", "scope": {"states": ["ES"]}},
+    {"id": "es.civil-war", "from": 1936, "to": 1939, "labels": {"fr": "Guerre civile espagnole", "en": "Spanish Civil War", "de": "Spanischer Bürgerkrieg", "es": "Guerra Civil Española", "pt": "Guerra Civil Espanhola"}, "source": "https://www.congreso.es/en/web/guest/cem/iirepesp", "scope": {"states": ["ES"]}},
+    {"id": "es.constitution-1978", "from": 1978, "to": 1978, "labels": {"fr": "Constitution espagnole de 1978", "en": "Spanish Constitution of 1978", "de": "Spanische Verfassung von 1978", "es": "Constitución española de 1978", "pt": "Constituição espanhola de 1978"}, "source": "https://www.boe.es/buscar/doc.php?id=BOE-A-1978-31229", "scope": {"states": ["ES"]}}
+  ]
+}

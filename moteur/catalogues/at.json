@@ -1,0 +1,11 @@
+{
+  "id": "at",
+  "order": 5,
+  "labels": {"fr": "Autriche", "en": "Austria", "de": "Österreich", "es": "Austria", "pt": "Áustria"},
+  "include": ["int.ww1", "int.ww2"],
+  "events": [
+    {"id": "at.austrian-empire", "from": 1804, "to": 1804, "labels": {"fr": "Proclamation de l’Empire d’Autriche", "en": "Proclamation of the Austrian Empire", "de": "Ausrufung des Kaisertums Österreich", "es": "Proclamación del Imperio austríaco", "pt": "Proclamação do Império Austríaco"}, "source": "https://www.habsburger.net/en/chapter/franz-i-and-austrian-empire", "scope": {"states": ["AT-EMP"]}},
+    {"id": "at.compromise", "from": 1867, "to": 1867, "labels": {"fr": "Compromis austro-hongrois", "en": "Austro-Hungarian Compromise", "de": "Österreichisch-Ungarischer Ausgleich", "es": "Compromiso austrohúngaro", "pt": "Compromisso austro-húngaro"}, "source": "https://www.bmeia.gv.at/oev-wien/about-austria/history", "scope": {"states": ["AT-HU"]}},
+    {"id": "at.state-treaty", "from": 1955, "to": 1955, "labels": {"fr": "Traité d’État autrichien", "en": "Austrian State Treaty", "de": "Österreichischer Staatsvertrag", "es": "Tratado de Estado austríaco", "pt": "Tratado do Estado Austríaco"}, "source": "https://www.bmeia.gv.at/oev-wien/about-austria/history", "scope": {"states": ["AT"]}}
+  ]
+}

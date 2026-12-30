@@ -6,6 +6,10 @@
     "SCO": {"fr": "Écosse", "en": "Scotland"},
     "IE": {"fr": "Irlande", "en": "Ireland"},
     "DE": {"fr": "Allemagne", "en": "Germany"},
+    "AT-EMP": {"fr": "Empire d’Autriche", "en": "Austrian Empire", "de": "Kaisertum Österreich", "es": "Imperio austríaco", "pt": "Império Austríaco"},
+    "AT-HU": {"fr": "Autriche-Hongrie", "en": "Austria-Hungary", "de": "Österreich-Ungarn", "es": "Austria-Hungría", "pt": "Áustria-Hungria"},
+    "AT": {"fr": "Autriche", "en": "Austria", "de": "Österreich", "es": "Austria", "pt": "Áustria"},
+    "ES": {"fr": "Espagne", "en": "Spain", "de": "Spanien", "es": "España", "pt": "Espanha"},
     "BE": {"fr": "Belgique", "en": "Belgium"},
     "NL": {"fr": "Royaume des Pays-Bas", "en": "United Kingdom of the Netherlands"},
     "SNL": {"fr": "Pays-Bas méridionaux", "en": "Southern Netherlands"},
@@ -32,9 +36,11 @@
     {"id": "ireland", "labels": {"fr": "Irlande", "en": "Ireland"}, "aliases": ["ireland", "irlande", "eire"], "periods": [{"from": 1542, "to": 1800, "states": ["IE"]}, {"from": 1801, "to": 1922, "states": ["GB"]}, {"from": 1922, "to": null, "states": ["IE"]}], "source": "https://en.wikipedia.org/wiki/Acts_of_Union_1800"},
     {"id": "belgium", "labels": {"fr": "Belgique", "en": "Belgium"}, "aliases": ["belgium", "belgique", "belgie", "wallonie", "wallonia"], "periods": [{"from": 1714, "to": 1794, "states": ["SNL"]}, {"from": 1795, "to": 1814, "states": ["FR"]}, {"from": 1815, "to": 1830, "states": ["NL"]}, {"from": 1830, "to": null, "states": ["BE"]}], "source": "https://en.wikipedia.org/wiki/History_of_Belgium"},
     {"id": "liege", "labels": {"fr": "Liège", "en": "Liège"}, "aliases": ["liege", "luik"], "periods": [{"from": 1795, "to": 1814, "states": ["FR"]}, {"from": 1815, "to": 1830, "states": ["NL"]}, {"from": 1830, "to": null, "states": ["BE"]}], "source": "https://en.wikipedia.org/wiki/Li%C3%A8ge_Revolution", "parent": "belgium", "town": true},
-    {"id": "germany", "labels": {"fr": "Allemagne", "en": "Germany"}, "aliases": ["germany", "allemagne", "deutschland"], "periods": [{"from": 1871, "to": null, "states": ["DE"]}], "source": "https://en.wikipedia.org/wiki/Unification_of_Germany"}
+    {"id": "germany", "labels": {"fr": "Allemagne", "en": "Germany"}, "aliases": ["germany", "allemagne", "deutschland"], "periods": [{"from": 1871, "to": null, "states": ["DE"]}], "source": "https://en.wikipedia.org/wiki/Unification_of_Germany"},
+    {"id": "austria", "labels": {"fr": "Autriche", "en": "Austria", "de": "Österreich", "es": "Austria", "pt": "Áustria"}, "aliases": ["austria", "autriche", "österreich", "áustria"], "periods": [{"from": 1804, "to": 1867, "states": ["AT-EMP"]}, {"from": 1867, "to": 1918, "states": ["AT-HU"]}, {"from": 1918, "to": 1937, "states": ["AT"]}, {"from": 1945, "to": null, "states": ["AT"]}], "source": "https://www.bmeia.gv.at/oev-wien/about-austria/history"},
+    {"id": "spain", "labels": {"fr": "Espagne", "en": "Spain", "de": "Spanien", "es": "España", "pt": "Espanha"}, "aliases": ["spain", "espagne", "españa", "spanien", "espanha"], "periods": [{"from": 1931, "to": null, "states": ["ES"]}], "source": "https://www.congreso.es/en/web/guest/cem/iirepesp"}
   ],
-  "other_countries": ["switzerland", "suisse", "italy", "italie", "spain", "espagne", "luxembourg", "netherlands", "pays-bas", "portugal", "poland", "pologne", "austria", "autriche", "united states", "usa", "etats-unis", "canada", "algeria", "algerie"],
+  "other_countries": ["switzerland", "suisse", "italy", "italie", "luxembourg", "netherlands", "pays-bas", "portugal", "poland", "pologne", "united states", "usa", "etats-unis", "canada", "algeria", "algerie"],
   "subdivisions": {
     "note": "Départements, provinces belges et comtés reconnus dans un lieu sans niveaux déclarés (PLAC FORM), si la région et le pays qui suivent concordent. / Departments, Belgian provinces and counties recognised in a place without declared levels, when the region and country that follow agree.",
     "groups": [
