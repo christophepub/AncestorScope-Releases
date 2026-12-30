@@ -81,6 +81,15 @@ h1 { font-size: clamp(1.7rem, 4vw, 2.55rem); }
 .disque-actif .vitrine, .disque-actif .apercu { display: none; }
 .disque-actif .accueil { position: static; flex-direction: row; justify-content: flex-start; min-height: 0; padding: .4rem .6rem; }
 
+#memoire-locale { margin-block: .75rem; }
+#memoire-locale label { display: inline-flex; gap: .4rem; align-items: center; }
+#etat-local:empty, #etat-note:empty { display: none; }
+#dialog-note { width: min(32rem, calc(100% - 2rem)); max-height: 85vh; color: inherit;
+  background: #101c2d; border: 1px solid #5b8299; border-radius: .75rem; }
+#dialog-note::backdrop { background: rgb(0 0 0 / .65); }
+#texte-note { box-sizing: border-box; display: block; width: 100%; margin-top: .5rem;
+  padding: .6rem; color: inherit; background: #0a1321; border: 1px solid #5b8299; font: inherit; }
+
 /* Fichier lu, centre pas encore choisi : la question doit sauter aux yeux. */
 .choisir-centre .apercu, .choisir-centre .vitrine { display: none; }
 .choisir-centre:not(.disque-actif) .accueil { min-height: 0; padding-right: clamp(1rem, 2.4vw, 1.65rem); }

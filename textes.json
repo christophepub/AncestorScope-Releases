@@ -40,7 +40,17 @@
     "utf16": "Fichier UTF-16 illisible (incomplet ou abîmé). Exportez-le à nouveau.",
     "langue": "Français",
     "choisir_langue": "Langue",
-    "titre_disque": "Disque généalogique"
+    "titre_disque": "Disque généalogique",
+    "retenir": "Garder une copie du dernier GEDCOM dans ce navigateur",
+    "rouvrir": "Rouvrir le dernier GEDCOM",
+    "oublier": "Oublier le dernier GEDCOM",
+    "note_titre": "Note personnelle",
+    "note_personnelle": "Ta note",
+    "note_locale": "Cette note reste dans ce navigateur. Effacer les données du site efface aussi les notes.",
+    "sauver_note": "Enregistrer la note",
+    "fermer_note": "Fermer",
+    "memoire_erreur": "Le navigateur n’a pas pu enregistrer ou lire les données locales.",
+    "note_conflit": "La note a été modifiée dans un autre onglet. Rouvre-la avant de l’enregistrer."
   },
   "en": {
     "legende": "Fictional tree",
@@ -83,7 +93,17 @@
     "utf16": "Unreadable UTF-16 file (incomplete or damaged). Export it again.",
     "langue": "English",
     "choisir_langue": "Language",
-    "titre_disque": "Ancestry wheel"
+    "titre_disque": "Ancestry wheel",
+    "retenir": "Keep a copy of the last GEDCOM in this browser",
+    "rouvrir": "Reopen last GEDCOM",
+    "oublier": "Forget last GEDCOM",
+    "note_titre": "Personal note",
+    "note_personnelle": "Your note",
+    "note_locale": "This note stays in this browser. Clearing site data also deletes notes.",
+    "sauver_note": "Save note",
+    "fermer_note": "Close",
+    "memoire_erreur": "The browser could not save or read local data.",
+    "note_conflit": "This note was changed in another tab. Reopen it before saving."
   },
   "de": {
     "legende": "Fiktiver Stammbaum",
@@ -126,7 +146,17 @@
     "utf16": "Die UTF-16-Datei ist unvollständig oder beschädigt. Exportieren Sie sie erneut.",
     "langue": "Deutsch",
     "choisir_langue": "Sprache",
-    "titre_disque": "Ahnenscheibe"
+    "titre_disque": "Ahnenscheibe",
+    "retenir": "Eine Kopie der letzten GEDCOM-Datei in diesem Browser behalten",
+    "rouvrir": "Letzte GEDCOM-Datei erneut öffnen",
+    "oublier": "Letzte GEDCOM-Datei vergessen",
+    "note_titre": "Persönliche Notiz",
+    "note_personnelle": "Deine Notiz",
+    "note_locale": "Diese Notiz bleibt in diesem Browser. Beim Löschen der Websitedaten werden auch die Notizen gelöscht.",
+    "sauver_note": "Notiz speichern",
+    "fermer_note": "Schließen",
+    "memoire_erreur": "Der Browser konnte die lokalen Daten nicht speichern oder lesen.",
+    "note_conflit": "Die Notiz wurde in einem anderen Tab geändert. Öffne sie erneut, bevor du sie speicherst."
   },
   "es": {
     "legende": "Árbol ficticio",
@@ -169,7 +199,17 @@
     "utf16": "Archivo UTF-16 ilegible, incompleto o dañado. Vuelve a exportarlo.",
     "langue": "Español",
     "choisir_langue": "Idioma",
-    "titre_disque": "Rueda genealógica"
+    "titre_disque": "Rueda genealógica",
+    "retenir": "Guardar una copia del último GEDCOM en este navegador",
+    "rouvrir": "Volver a abrir el último GEDCOM",
+    "oublier": "Olvidar el último GEDCOM",
+    "note_titre": "Nota personal",
+    "note_personnelle": "Tu nota",
+    "note_locale": "Esta nota se queda en este navegador. Al borrar los datos del sitio también se borran las notas.",
+    "sauver_note": "Guardar nota",
+    "fermer_note": "Cerrar",
+    "memoire_erreur": "El navegador no pudo guardar o leer los datos locales.",
+    "note_conflit": "La nota se modificó en otra pestaña. Vuelve a abrirla antes de guardarla."
   },
   "pt": {
     "legende": "Árvore fictícia",
@@ -212,6 +252,16 @@
     "utf16": "Ficheiro UTF-16 ilegível, incompleto ou danificado. Exporte-o novamente.",
     "langue": "Português",
     "choisir_langue": "Idioma",
-    "titre_disque": "Roda genealógica"
+    "titre_disque": "Roda genealógica",
+    "retenir": "Guardar uma cópia do último GEDCOM neste navegador",
+    "rouvrir": "Reabrir o último GEDCOM",
+    "oublier": "Esquecer o último GEDCOM",
+    "note_titre": "Nota pessoal",
+    "note_personnelle": "A tua nota",
+    "note_locale": "Esta nota fica neste navegador. Ao apagar os dados do site, também apagas as notas.",
+    "sauver_note": "Guardar nota",
+    "fermer_note": "Fechar",
+    "memoire_erreur": "O navegador não conseguiu guardar ou ler os dados locais.",
+    "note_conflit": "A nota foi alterada noutro separador. Volta a abri-la antes de a guardar."
   }
 }

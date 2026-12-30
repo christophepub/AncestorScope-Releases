@@ -27,6 +27,7 @@ const actions = {
   demarrer: m => demarrer(m.base),
   ouvrir: m => api.ouvrir(m.octets, m.dateGedcom, m.fictif),
   chercher: m => api.chercher(m.question, m.montrer),
+  identiteNote: m => api.identite_note(m.index),
   disque: m => api.construire_disque(m.centre, m.langue, m.montrer),
 };
 

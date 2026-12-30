@@ -1,4 +1,4 @@
-// Interface du prototype. Aucun stockage, aucune donnée dans les URL, aucun message dans la console.
+// Interface Web. Le stockage facultatif reste dans le profil du navigateur.
 const $ = id => document.getElementById(id);
 // Les pages par langue (/en/, /de/…) chargent les fichiers depuis la racine et gardent leur langue.
 const {racine = "./"} = document.documentElement.dataset;
@@ -9,6 +9,115 @@ let textes, ouvrier, centre = null, page = null, etat = ["demarrage"], suivant =
 let calcul = 0, saisie = 0;  // seules les réponses au dernier disque et à la dernière recherche comptent
 
 const t = (cle, valeurs = {}) => textes[$("langue").value][cle].replace(/\{(\w+)\}/g, (_, k) => valeurs[k]);
+const stockageWeb = isSecureContext && ["http:", "https:"].includes(location.protocol) && "indexedDB" in window;
+let memoire, fichierActuel, fichierRetenu, fichierFictif = false, lectureNote = 0;
+
+function ouvrirMemoire() {
+  return new Promise((ok, erreur) => {
+    const requete = indexedDB.open("ancestorscope-local", 1);
+    requete.onupgradeneeded = () => requete.result.createObjectStore("documents");
+    requete.onsuccess = () => ok(requete.result);
+    requete.onerror = requete.onblocked = () => erreur(requete.error);
+  });
+}
+
+function documentLocal(cle, modifier) {
+  return new Promise((ok, erreur) => {
+    const tx = memoire.transaction("documents", modifier ? "readwrite" : "readonly");
+    const docs = tx.objectStore("documents"), req = docs.get(cle);
+    let resultat;
+    req.onsuccess = () => {
+      resultat = req.result;
+      if (!modifier) return;
+      const valeur = modifier(resultat);
+      if (valeur === undefined) return;
+      if (valeur === null) docs.delete(cle);
+      else docs.put(valeur, cle);
+    };
+    tx.oncomplete = () => ok(resultat);
+    tx.onabort = () => erreur(tx.error);
+  });
+}
+
+function affichageMemoire() {
+  $("rouvrir").hidden = $("oublier").hidden = !fichierRetenu;
+}
+
+async function retenir(fichier) {
+  $("retenir").disabled = true;
+  try {
+    await documentLocal("gedcom", () => fichier ?? null);
+    fichierRetenu = fichier;
+    affichageMemoire();
+    $("etat-local").textContent = "";
+    return true;
+  } catch {
+    $("etat-local").textContent = t("memoire_erreur");
+    return false;
+  } finally {
+    $("retenir").disabled = false;
+  }
+}
+
+$("retenir").onchange = async () => {
+  const garde = $("retenir").checked;
+  if (!garde || fichierActuel) {
+    if (!await retenir(garde ? fichierActuel : null)) $("retenir").checked = Boolean(fichierRetenu);
+  }
+};
+$("oublier").onclick = async () => {
+  if (await retenir(null)) $("retenir").checked = false;
+};
+
+const dialogNote = $("dialog-note");
+dialogNote.onclose = () => {
+  lectureNote++;
+  $("sauver-note").onclick = null;
+  $("texte-note").value = "";
+  $("titre-note").textContent = "";
+  $("etat-note").textContent = "";
+};
+$("fermer-note").onclick = () => dialogNote.close();
+
+addEventListener("message", async e => {
+  const m = e.data;
+  if (e.source !== $("vue").contentWindow || e.origin !== "null" ||
+      m?.type !== "ancestorscope-note" || m.generation !== calcul ||
+      !Number.isSafeInteger(m.index) || m.index < 0 ||
+      !memoire || fichierFictif || $("masquer").checked || page === null) return;
+  const demande = ++lectureNote;
+  try {
+    const cle = await demander("identiteNote", {index: m.index});
+    if (typeof cle !== "string" || !/^[a-f0-9]{64}$/.test(cle)) return;
+    const ancienne = await documentLocal("note:" + cle);
+    if (demande !== lectureNote || m.generation !== calcul) return;
+    $("titre-note").textContent = t("note_titre");
+    $("texte-note").value = ancienne?.texte ?? "";
+    $("etat-note").textContent = "";
+    $("sauver-note").disabled = false;
+    dialogNote.showModal();
+    $("texte-note").focus();
+    $("sauver-note").onclick = async () => {
+      const bouton = $("sauver-note");
+      bouton.disabled = true;
+      try {
+        const texte = $("texte-note").value;
+        const courante = await documentLocal("note:" + cle, valeur =>
+          valeur?.revision === ancienne?.revision ? {texte, revision: crypto.randomUUID()} : undefined);
+        if (demande !== lectureNote) return;
+        if (courante?.revision === ancienne?.revision) dialogNote.close();
+        else $("etat-note").textContent = t("note_conflit");
+      } catch {
+        if (demande === lectureNote) $("etat-note").textContent = t("memoire_erreur");
+      } finally {
+        if (demande === lectureNote) bouton.disabled = false;
+      }
+    };
+  } catch {
+    if (demande === lectureNote) $("etat-local").textContent = t("memoire_erreur");
+  }
+});
+
 function languesDisponibles(installees) {
   const selecteur = $("langue");
   const choix = Object.keys(textes).filter(code => installees.includes(code));
@@ -49,6 +158,8 @@ function versDisque(message) {
 
 // Dès qu'un autre disque est demandé, l'ancien n'est plus ni visible ni enregistrable.
 function invalider() {
+  lectureNote++;
+  if (dialogNote.open) dialogNote.close();
   calcul++;
   page = null;
   $("enregistrer").hidden = true;
@@ -65,6 +176,7 @@ function effacer() {
 // Dès qu'un autre fichier est choisi, l'ancien arbre disparaît, avant même la lecture.
 function quitterArbre() {
   occuper(true);
+  fichierActuel = null;
   effacer();
   $("centre").hidden = true;
   document.body.classList.remove("choisir-centre");
@@ -77,6 +189,7 @@ async function ouvrir(octets, dateGedcom = null, fictif = false, arbre = quitter
   if (arbre !== calcul) return false;
   occuper(false);
   if (r.erreur) { dire(r.erreur, r); return false; }
+  fichierFictif = fictif;
   $("centre").hidden = false;
   dire("lu", { total: r.total });
   if (!fictif) {  // l'arbre fictif choisit son centre tout seul
@@ -100,28 +213,37 @@ async function dessiner() {
   page = r.page;
   $("vue").classList.add("visible");
   document.body.classList.add("disque-actif");
-  versDisque({page, langue: $("langue").value});
+  versDisque({page, langue: $("langue").value,
+    note: memoire && !fichierFictif && !$("masquer").checked ? t("note_titre") : null});
   $("enregistrer").hidden = false;
   dire("affiche", { total: r.ancetres });
   $("vue").scrollIntoView({ block: "nearest" });
 }
 
 $("ouvrir-fichier").onclick = () => $("fichier").click();
-$("fichier").onchange = async () => {
-  const f = $("fichier").files[0];
-  if (!f) return;
+async function ouvrirFichier(fichier, memoriser) {
+  if (!fichier) return;
   const arbre = quitterArbre();
-  let octets;
+  $("rouvrir").disabled = true;
   try {
-    octets = new Uint8Array(await f.arrayBuffer());
+    const octets = new Uint8Array(await fichier.arrayBuffer());
+    if (arbre !== calcul || !await ouvrir(octets, fichier.lastModified, false, arbre)) return;
+    fichierActuel = fichier;
+    if (memoire && memoriser && $("retenir").checked) await retenir(fichier);
   } catch {
     if (arbre === calcul) { occuper(false); dire("illisible"); }
-    return;
   } finally {
-    if (arbre === calcul) $("fichier").value = "";  // le même fichier peut être rechoisi
+    $("rouvrir").disabled = false;
   }
-  if (arbre === calcul) await ouvrir(octets, f.lastModified, false, arbre);
+}
+
+$("fichier").onchange = () => {
+  const fichier = $("fichier").files[0];
+  $("fichier").value = "";
+  ouvrirFichier(fichier, true);
 };
+$("rouvrir").onclick = () => ouvrirFichier(fichierRetenu, false);
+
 $("demo").onclick = async () => {
   if (!await ouvrir(exemple, null, true)) return;
   const arbre = calcul;
@@ -149,7 +271,7 @@ $("recherche").oninput = chercher;
 $("masquer").onchange = () => { $("note-masque").hidden = !$("masquer").checked; viderRecherche(); dessiner(); };
 $("langue").onchange = () => {
   traduire();
-  if (page !== null) versDisque({langue: $("langue").value});
+  if (page !== null) versDisque({langue: $("langue").value, note: t("note_titre")});
 };
 $("enregistrer").onclick = () => {
   if (page === null) return;
@@ -177,6 +299,17 @@ try {
   if (mesures.erreur) throw new Error();
   languesDisponibles(mesures.langues);
   traduire();
+  if (stockageWeb) {
+    try {
+      memoire = await ouvrirMemoire();
+      fichierRetenu = await documentLocal("gedcom");
+      $("memoire-locale").hidden = false;
+      $("retenir").checked = Boolean(fichierRetenu);
+      affichageMemoire();
+    } catch {
+      memoire = null;
+    }
+  }
   window.mesures = mesures;
   occuper(false);
   dire("pret");

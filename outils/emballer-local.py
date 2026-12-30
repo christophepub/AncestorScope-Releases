@@ -164,7 +164,10 @@ async function moduleEmbarque(nom) {
     page = remplacer(page, 'src="logo.png"', 'src="' + logo + '"')
     apercu = "data:image/jpeg;base64," + base64.b64encode((site / "apercu.jpg").read_bytes()).decode("ascii")
     page = remplacer(page, 'src="apercu.jpg"', 'src="' + apercu + '"')
-    page = remplacer(page, 'src="vue.html"', 'srcdoc="' + html.escape(lire("vue.html"), quote=True) + '"')
+    page, compte = re.subn(r'src="vue\.html(?:\?v=[a-zA-Z0-9._-]+)?"',
+                          lambda _: 'srcdoc="' + html.escape(lire("vue.html"), quote=True) + '"', page)
+    if compte != 1:
+        raise ValueError("Cadre du disque attendu")
     page, compte = re.subn(r'  <p class="alternative">.*?</p>\n', "", page, flags=re.DOTALL)
     if compte != 1:
         raise ValueError("Lien de téléchargement attendu")

@@ -14,9 +14,35 @@ iframe { display: block; width: 100%; height: 100%; border: 0; background: #080f
 <iframe id="disque" title="Disque / Disc"></iframe>
 <script>
 const type = "ancestorscope-pilote";
-let disque = document.getElementById("disque"), generation = -1, langue, actif = false;
+let disque = document.getElementById("disque"), generation = -1, langue, note, actif = false;
+function envoyerNote(e) {
+  if (!actif || e.source !== disque.contentWindow || e.data?.type !== "ancestorscope-note") return;
+  parent.postMessage({type: e.data.type, generation, index: e.data.index}, location.origin);
+}
+addEventListener("message", envoyerNote);
+function montageNotes(libelle) {
+  return `<script>
+let libelleNote = ${JSON.stringify(libelle).replaceAll("<", "\\u003c")};
+addEventListener("message", e => {
+  if (e.source !== parent || e.origin !== "null" ||
+      e.data?.type !== "ancestorscope-pilote" || typeof e.data.note !== "string") return;
+  libelleNote = e.data.note;
+  const bouton = document.getElementById("note-locale");
+  if (bouton) bouton.textContent = libelleNote;
+});
+apresFiche = (s, carte) => {
+  const index = CASE.get(s), n = N[index];
+  if (!n || n.m || n.rs || n.tu) return;
+  const bouton = document.createElement("button");
+  bouton.id = "note-locale";
+  bouton.textContent = libelleNote;
+  bouton.onclick = () => parent.postMessage({type: "ancestorscope-note", index}, "*");
+  carte.append(bouton);
+};
+<\/script>`;
+}
 function appliquerLangue() {
-  if (actif) disque.contentWindow.postMessage({type, langue}, "*");
+  if (actif) disque.contentWindow.postMessage({type, langue, note}, "*");
 }
 addEventListener("message", e => {
   if (e.source !== parent || e.origin !== location.origin || e.data?.type !== type) return;
@@ -25,6 +51,7 @@ addEventListener("message", e => {
   if (typeof m.page === "string") {
     generation = m.generation;
     langue = m.langue;
+    note = m.note;
     actif = false;
     // Un nouveau document change aussi de fenêtre, afin d'écarter les anciennes navigations.
     const nouveau = disque.cloneNode(false);
@@ -34,11 +61,13 @@ addEventListener("message", e => {
       appliquerLangue();
     }, {once: true});
     // Le choix de langue est celui de la page hôte.
-    nouveau.srcdoc = m.page && m.page + "<style>label:has(> #lang){display:none}</style>";
+    nouveau.srcdoc = m.page && m.page + "<style>label:has(> #lang){display:none}</style>" +
+      (typeof m.note === "string" ? montageNotes(m.note) : "");
     disque.replaceWith(nouveau);
     disque = nouveau;
   } else if (m.generation === generation && typeof m.langue === "string") {
     langue = m.langue;
+    note = m.note;
     appliquerLangue();
   }
 });
