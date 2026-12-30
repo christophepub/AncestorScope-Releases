@@ -1,6 +1,6 @@
 # AncestorScope · Guide
 
-[English version](GUIDE.en.md)
+**Français** · [English](GUIDE.en.md) · [Deutsch](GUIDE.de.md) · [Español](GUIDE.es.md) · [Português](GUIDE.pt.md)
 
 ## Première visite
 
@@ -40,7 +40,7 @@ Les événements internationaux n’exigent aucun territoire.
 
 ## Implexes
 
-Il y a un implexe quand on descend d’un même ancêtre par plusieurs branches. Dans le pilote, le menu **Vue**, au-dessus du disque, permet de passer d’**Implexes**, qui affiche une seule case par personne commune, à **Sosa classique**, qui affiche chaque position numérotée séparément. La fiche de la personne liste ses chemins Sosa. La vue Implexes peut réorganiser les branches, ce qui change leur position autour du disque.
+Il y a un implexe quand on descend d’un même ancêtre par plusieurs branches. Dans la version publique, le menu **Vue**, au-dessus du disque, permet de passer d’**Implexes**, qui affiche une seule case par personne commune, à **Sosa classique**, qui affiche chaque position numérotée séparément. La fiche de la personne liste ses chemins Sosa. La vue Implexes peut réorganiser les branches, ce qui change leur position autour du disque.
 
 Lorsque deux enfants ou plus dans le disque ont les mêmes deux parents, un trait commun relie les parents et une flèche distincte mène à chaque enfant. D’autres liaisons peuvent être dessinées par des rubans individuels. Un repère ★ ou ! sur une liaison signale le chemin concerné.
 
@@ -64,7 +64,7 @@ Saisissez quelques lettres du nom, choisissez la personne puis répondez aux que
 
 Indiquez le dossier d’un coffre si vous souhaitez suivre vos recherches. Le programme crée les fichiers manquants dans **Disque généalogique** (**Genealogy wheel** si vous avez choisi l’anglais). Un dossier ou un fichier déjà créé dans l’une des deux langues est réutilisé, sans déplacement ni réécriture. Chaque autre centre configuré possède son propre sous-dossier. Utilisez un coffre de test pour débuter. Réservez le dossier principal à la même personne de départ. Les Sosa des notes sont ceux du centre de recherche, même quand vous explorez un autre point de vue : la page le rappelle et donne le numéro à utiliser.
 
-Dans **Priorités et statuts.md**, sous l’en-tête du tableau, ajoutez par exemple `| 128 | prioritaire | Parents à trouver |`. Les autres statuts sont « à vérifier », « attente », « résolu » et « impasse » ; leurs équivalents anglais (priority, to check, waiting, resolved, dead end) sont acceptés. Seules les priorités avec parent manquant passent en orange. Un point d’interrogation dans le nom ou le statut « à vérifier » signale un point à contrôler. Dans le pilote navigateur, le rose apparaît quand **À vérifier ou contradictoire** est coché. « résolu » neutralise la case, « impasse » bloque aussi la branche. Dans **Fiches.md**, recopiez le modèle sans retrait sous `## S128`. Relancez le programme puis ouvrez la fiche sur le disque. Les informations saisies restent dans leur langue d’origine.
+Dans **Priorités et statuts.md**, sous l’en-tête du tableau, ajoutez par exemple `| 128 | prioritaire | Parents à trouver |`. Les autres statuts sont « à vérifier », « attente », « résolu » et « impasse » ; leurs équivalents anglais (priority, to check, waiting, resolved, dead end) sont acceptés. Seules les priorités avec parent manquant passent en orange. Un point d’interrogation dans le nom ou le statut « à vérifier » signale un point à contrôler. Dans la version navigateur, le rose apparaît quand **À vérifier ou contradictoire** est coché. « résolu » neutralise la case, « impasse » bloque aussi la branche. Dans **Fiches.md**, recopiez le modèle sans retrait sous `## S128`. Relancez le programme puis ouvrez la fiche sur le disque. Les informations saisies restent dans leur langue d’origine.
 
 ## Carnet d’enquêtes
 

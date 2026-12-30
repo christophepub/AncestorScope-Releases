@@ -1,6 +1,8 @@
 # AncestorScope
 
-**Offline interactive ancestor wheel · [Français](README.md) / English**
+**Offline interactive ancestor wheel**
+
+[Français](README.md) · **English** · [Deutsch](README.de.md) · [Español](README.es.md) · [Português](README.pt.md)
 
 Explore your ancestry from a GEDCOM export. Change the central person, find the branches still to complete and see which ancestors lived at a given time, within the territories of that time. No account, no AI and no Obsidian required.
 

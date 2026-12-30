@@ -1,6 +1,8 @@
 # AncestorScope
 
-**Disque généalogique interactif et hors ligne · Français / [English](README.en.md)**
+**Disque généalogique interactif et hors ligne**
+
+**Français** · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português](README.pt.md)
 
 Explorez votre ascendance à partir d’un export GEDCOM. Changez de personne centrale, découvrez les branches à compléter et retrouvez les ancêtres qui ont vécu à une époque donnée, dans les territoires de l’époque. Le programme fonctionne sans compte, sans IA et sans Obsidian.
 

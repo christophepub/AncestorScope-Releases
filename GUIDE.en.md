@@ -1,6 +1,6 @@
 # AncestorScope · Guide
 
-[Version française](GUIDE.md)
+[Français](GUIDE.md) · **English** · [Deutsch](GUIDE.de.md) · [Español](GUIDE.es.md) · [Português](GUIDE.pt.md)
 
 ## First visit
 
@@ -40,7 +40,7 @@ International events require no territory.
 
 ## Pedigree collapse
 
-Pedigree collapse occurs when you descend from the same ancestor along more than one line. In the pilot, the **View** menu above the disk switches between **Pedigree collapse**, which shows a shared person once, and **Classic Sosa**, which shows each numbered position separately. The person’s card lists their Sosa paths. The grouped view can rearrange branches, so their position around the disk can change.
+Pedigree collapse occurs when you descend from the same ancestor along more than one line. In the public version, the **View** menu above the disk switches between **Pedigree collapse**, which shows a shared person once, and **Classic Sosa**, which shows each numbered position separately. The person’s card lists their Sosa paths. The grouped view can rearrange branches, so their position around the disk can change.
 
 When two or more children in the disk share both parents, a common connector joins the parents and sends a separate arrow towards each child. Other connections may use individual ribbons. A ★ or ! on a link marks the relevant path.
 
@@ -64,7 +64,7 @@ Type a few letters of the name, choose the person, then answer the questions. Na
 
 Give the folder of a vault if you want to follow your research. The program creates the missing files in **Genealogy wheel** (**Disque généalogique** if you chose French). A folder or file already created in either language is reused, without moving or rewriting it. Each additional central person has its own subfolder. Start with a test vault. Keep the main folder for the same starting person. Sosa numbers in the notes are those of the research centre, even when you explore another viewpoint: the page reminds you and gives the number to use.
 
-In **Priorities and statuses.md**, under the table header, add for example `| 128 | priority | Parents to find |`. The other statuses are “to check”, “waiting”, “resolved” and “dead end”; the French equivalents (prioritaire, à vérifier, attente, résolu, impasse) are accepted. Only priorities with a missing parent turn orange. A question mark in the name or the “to check” status flags an item for review. In the browser pilot, pink appears when **To check or contradictory** is selected. “resolved” clears the cell, “dead end” also blocks the branch. In **Research cards.md**, copy the model without indentation under `## S128`. Run the program again, then open the card on the disk. What you type stays in its original language.
+In **Priorities and statuses.md**, under the table header, add for example `| 128 | priority | Parents to find |`. The other statuses are “to check”, “waiting”, “resolved” and “dead end”; the French equivalents (prioritaire, à vérifier, attente, résolu, impasse) are accepted. Only priorities with a missing parent turn orange. A question mark in the name or the “to check” status flags an item for review. In the browser version, pink appears when **To check or contradictory** is selected. “resolved” clears the cell, “dead end” also blocks the branch. In **Research cards.md**, copy the model without indentation under `## S128`. Run the program again, then open the card on the disk. What you type stays in its original language.
 
 ## Research notebook
 
