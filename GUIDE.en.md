@@ -4,20 +4,20 @@
 
 ## First visit
 
-1. Download the ZIP of the main branch from GitHub’s Code menu. Unzip it into a private working folder. Install [Python 3](https://www.python.org/downloads/). Run **lancer.command** on Mac or **lancer.bat** on Windows. If needed, open a terminal in the folder and type `python3 disque.py` on Mac or `py -3 disque.py` on Windows. Choose the language (2 for English), search for **François Exemple**, confirm the number, answer “y” for this fictional example, then press Enter to skip Obsidian. The page **disque.html** opens in the browser.
-2. Click a name, then Father, Mother or Child. Click outside the disk to close the card. Use the mouse wheel to zoom and drag to move the disk. “Recentre the view” restores the framing. The “Help” button sums up these gestures.
-3. Search for a name or a Sosa number and press Enter. The person shown at the centre is S1. Their father is S2 and their mother S3. For any number n, the parents are 2n and 2n+1. Number search refers to the disk on screen. “Back to me” returns to the start.
-4. The slider sets the number of rings, up to 15 depending on the tree. A person can appear in several places. The totals distinguish people from cells.
+1. **Online** · Open [AncestorScope](https://ancestorscope.com/). Select **Try a fictional tree** or **Open my GEDCOM**. Your GEDCOM stays on your computer. No installation or account is required.
+2. **Offline on Mac or Windows** · Download [AncestorScope-local.html](https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-6/AncestorScope-local.html) and double-click the file to open it in your browser.
+
+The repository also includes an [advanced mode with Python](#advanced-mode-with-python).
+
+## Working with the disk
+
+- Click a name, then Father, Mother or Child. Click outside the disk to close the card. Use the mouse wheel to zoom and drag to move the disk. “Recentre the view” restores the framing. The “Help” button sums up these gestures.
+- Search for a name or a Sosa number and press Enter. The person shown at the centre is S1. Their father is S2 and their mother S3. For any number n, the parents are 2n and 2n+1. Number search refers to the disk on screen. “Back to me” returns to the start.
+- The slider sets the number of rings, up to 15 depending on the tree. A person can appear in several places. The totals distinguish people from cells.
 
 ## Language
 
-The “Language” list changes the whole interface without touching filters, countries or framing. Names, places and your notes stay exactly as you typed them. The page opens in the language chosen at first launch; to change it for good, run again with `--fr` or `--en`, or edit `"langue"` in **reglages.json**.
-
-## Your tree
-
-Use another unzipped folder, outside the repository. Put a copy of your .ged file in it and run the program again. Keep a single personal export and check the file name shown. Once the settings are saved, avoid switching GEDCOM in that folder.
-
-Type a few letters of the name, choose the person, then answer the questions. Names and dates of living people are shown unless you answer yes to the question about hiding them. They are then left out of the page, central person included. Their research card fields are not copied either, but notes about other people may still name them. Detecting the living relies on estimates. Hide them before sharing the page. A choice already saved in **reglages.json** (`afficher_vivants`) still applies. Press Enter to skip Obsidian. The program creates **disque.html** in this folder. Each new run refreshes the page and reuses **reglages.json**. Rename that file to answer the questions again.
+The “Language” list changes the whole interface without touching filters, countries or framing. Names, places and your notes stay exactly as you typed them.
 
 ## Filters
 
@@ -25,10 +25,6 @@ Type a few letters of the name, choose the person, then answer the questions. Na
 - Combine birth years, a year of life and historical events. Untick “All selected events” to accept at least one event. When a date is missing, the calculation may assume a 40-year span. These results are indicative.
 - A faded empty cell is a parent **still to find**; it is drawn on every ring shown. An **“Unknown”** cell is a parent explicitly unknown according to the record: nothing is drawn beyond it. A parent missing from the file, a name such as “Unknown” or a death do not prove this. Entering such a record is not available yet (issue #29). A person who exists but has no name is shown as “Unnamed”.
 - “Clear the filters” restores all branches and keeps the language and countries.
-
-## Search for an ancestor in the chart
-
-The “Search for an ancestor in this chart” field never changes the centre. It matches all or part of a first name or surname, ignoring case and accents, among the ancestors of the centre person, including those beyond the generations shown. Every visible match is highlighted. The list has one line per Sosa number: picking one (click, or arrows then Enter) isolates that single position and opens its card. If it is beyond the chart, a button offers to show the generations needed. Escape closes the list, “Clear search” removes the search and leaves the filters alone. Masked living people are never found or counted.
 
 ## Search for an ancestor in the chart
 
@@ -44,15 +40,31 @@ International events require no territory.
 
 ## Pedigree collapse
 
-When the same ancestor is reached through several paths from the person in the middle, the disk opens in **grouped view**: one cell per person, carrying all their Sosa numbers (S16·20), with their ancestry drawn once. Branches are reordered to bring the paths together, so the father is no longer always on the left. When two paths stay apart, an **IMPLEX** ribbon links them to the cell. An alert stays on its own path (“S30 !”). The card lists every path. The **View** menu switches back to “Classic Sosa”.
+Pedigree collapse occurs when you descend from the same ancestor along more than one line. In the pilot, the **View** menu above the disk switches between **Pedigree collapse**, which shows a shared person once, and **Classic Sosa**, which shows each numbered position separately. The person’s card lists their Sosa paths. The grouped view can rearrange branches, so their position around the disk can change.
 
-People are grouped by their GEDCOM record, never by name or dates: two duplicate records stay two cells. On a large tree with many collapses the order found may not be the best possible, and the first display can take a few seconds.
+When two or more children in the disk share both parents, a common connector joins the parents and sends a separate arrow towards each child. Other connections may use individual ribbons. A ★ or ! on a link marks the relevant path.
+
+Open **Filters** and tick **Pedigree collapse** to highlight the lines from the shared ancestors to the child where the lines meet again. Clearing the checkbox removes the purple highlight while keeping the selected view and its links.
+
+Grouping uses person records in the GEDCOM. Two separate records remain separate even if their names and dates match.
+
+## Advanced mode with Python
+
+Download the ZIP of the main branch from GitHub’s Code menu. Unzip it into a private working folder. Install [Python 3](https://www.python.org/downloads/). Run **lancer.command** on Mac or **lancer.bat** on Windows. If needed, open a terminal in the folder and type `python3 disque.py` on Mac or `py -3 disque.py` on Windows. Choose the language (2 for English), search for **François Exemple**, confirm the number, answer “y” for this fictional example, then press Enter to skip Obsidian. The page **disque.html** opens in the browser.
+
+The page opens in the language chosen at first launch. To change it for future launches, run again with `--fr` or `--en`, or edit `"langue"` in **reglages.json**.
+
+### Your tree with Python
+
+Use another unzipped folder, outside the repository. Put a copy of your .ged file in it and run the program again. Keep a single personal export and check the file name shown. Once the settings are saved, avoid switching GEDCOM in that folder.
+
+Type a few letters of the name, choose the person, then answer the questions. Names and dates of living people are shown unless you answer yes to the question about hiding them. They are then left out of the page, central person included. Their research card fields are not copied either, but notes about other people may still name them. Detecting the living relies on estimates. Hide them before sharing the page. A choice already saved in **reglages.json** (`afficher_vivants`) still applies. Press Enter to skip Obsidian. The program creates **disque.html** in this folder. Each new run refreshes the page and reuses **reglages.json**. Rename that file to answer the questions again.
 
 ## Optional notes
 
 Give the folder of a vault if you want to follow your research. The program creates the missing files in **Genealogy wheel** (**Disque généalogique** if you chose French). A folder or file already created in either language is reused, without moving or rewriting it. Each additional central person has its own subfolder. Start with a test vault. Keep the main folder for the same starting person. Sosa numbers in the notes are those of the research centre, even when you explore another viewpoint: the page reminds you and gives the number to use.
 
-In **Priorities and statuses.md**, under the table header, add for example `| 128 | priority | Parents to find |`. The other statuses are “to check”, “waiting”, “resolved” and “dead end”; the French equivalents (prioritaire, à vérifier, attente, résolu, impasse) are accepted. Only priorities with a missing parent turn orange. A question mark in the name or “to check” gives pink. “resolved” clears the cell, “dead end” also blocks the branch. In **Research cards.md**, copy the model without indentation under `## S128`. Run the program again, then open the card on the disk. What you type stays in its original language.
+In **Priorities and statuses.md**, under the table header, add for example `| 128 | priority | Parents to find |`. The other statuses are “to check”, “waiting”, “resolved” and “dead end”; the French equivalents (prioritaire, à vérifier, attente, résolu, impasse) are accepted. Only priorities with a missing parent turn orange. A question mark in the name or the “to check” status flags an item for review. In the browser pilot, pink appears when **To check or contradictory** is selected. “resolved” clears the cell, “dead end” also blocks the branch. In **Research cards.md**, copy the model without indentation under `## S128`. Run the program again, then open the card on the disk. What you type stays in its original language.
 
 ## Research notebook
 

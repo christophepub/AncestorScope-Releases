@@ -4,20 +4,20 @@
 
 ## Première visite
 
-1. Téléchargez le ZIP de la branche main depuis le menu Code de GitHub. Décompressez-le dans un dossier de travail privé. Installez [Python 3](https://www.python.org/downloads/). Lancez **lancer.command** sur Mac ou **lancer.bat** sous Windows. Si besoin, ouvrez un terminal dans le dossier et tapez `python3 disque.py` sur Mac ou `py -3 disque.py` sous Windows. Choisissez la langue (1 pour le français), cherchez **François Exemple**, confirmez le numéro, répondez « o » pour cet exemple fictif puis appuyez sur Entrée pour ignorer Obsidian. La page **disque.html** s’ouvre dans le navigateur.
-2. Cliquez sur un nom puis sur Père, Mère ou Enfant. Cliquez hors du disque pour fermer la fiche. Faites tourner la molette pour agrandir, glissez pour déplacer le disque. « Recentrer la vue » rétablit le cadrage. Le bouton « Aide » résume ces gestes.
-3. Recherchez un nom ou un numéro Sosa et appuyez sur Entrée. La personne affichée au centre est S1. Son père est S2 et sa mère S3. Pour chaque numéro n, les parents sont 2n et 2n+1. La recherche par numéro porte sur le disque affiché. « Revenir à moi » revient au départ.
-4. Le curseur règle le nombre d’anneaux, jusqu’à 15 selon l’arbre. Une personne peut apparaître à plusieurs endroits. Les totaux distinguent personnes et cases.
+1. **En ligne** · Ouvrez [AncestorScope](https://ancestorscope.com/). Choisissez **Essayer avec un arbre fictif** ou **Ouvrir mon GEDCOM**. Votre GEDCOM reste sur votre ordinateur. Le site s’utilise sans installation et sans compte.
+2. **Hors ligne sur Mac ou Windows** · Téléchargez [AncestorScope-local.html](https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-6/AncestorScope-local.html) et double-cliquez sur le fichier pour l’ouvrir dans votre navigateur.
+
+Le dépôt propose aussi un [mode avancé avec Python](#mode-avancé-avec-python).
+
+## Utiliser le disque
+
+- Cliquez sur un nom puis sur Père, Mère ou Enfant. Cliquez hors du disque pour fermer la fiche. Faites tourner la molette pour agrandir, glissez pour déplacer le disque. « Recentrer la vue » rétablit le cadrage. Le bouton « Aide » résume ces gestes.
+- Recherchez un nom ou un numéro Sosa et appuyez sur Entrée. La personne affichée au centre est S1. Son père est S2 et sa mère S3. Pour chaque numéro n, les parents sont 2n et 2n+1. La recherche par numéro porte sur le disque affiché. « Revenir à moi » revient au départ.
+- Le curseur règle le nombre d’anneaux, jusqu’à 15 selon l’arbre. Une personne peut apparaître à plusieurs endroits. Les totaux distinguent personnes et cases.
 
 ## Langue
 
-La liste « Langue » change toute l’interface sans toucher aux filtres, aux pays ni au cadrage. Les noms, les lieux et vos notes restent tels que vous les avez saisis. La page s’ouvre dans la langue choisie au premier lancement ; pour en changer durablement, relancez avec `--fr` ou `--en`, ou modifiez `"langue"` dans **reglages.json**.
-
-## Votre arbre
-
-Utilisez un autre dossier décompressé, hors du dépôt. Placez-y une copie de votre fichier .ged et relancez le programme. Gardez un seul export personnel, vérifiez le nom du fichier proposé. Une fois les réglages enregistrés, évitez de changer de GEDCOM dans ce dossier.
-
-Saisissez quelques lettres du nom, choisissez la personne puis répondez aux questions. Les noms et dates des vivants sont affichés, sauf si vous répondez oui à la question sur le masquage. Ils sont alors absents de la page, personne centrale comprise. Leurs champs de fiche ne sont pas recopiés non plus, mais les notes d’autres personnes peuvent les nommer. La détection des vivants repose sur des estimations. Masquez-les avant de partager la page. Un choix déjà enregistré dans **reglages.json** (`afficher_vivants`) reste appliqué. Appuyez sur Entrée pour ignorer Obsidian. Le programme crée **disque.html** dans ce dossier. Chaque relance actualise cette page et réutilise **reglages.json**. Renommez ce fichier pour refaire les choix.
+La liste « Langue » change toute l’interface sans toucher aux filtres, aux pays ni au cadrage. Les noms, les lieux et vos notes restent tels que vous les avez saisis.
 
 ## Filtres
 
@@ -25,10 +25,6 @@ Saisissez quelques lettres du nom, choisissez la personne puis répondez aux que
 - Combinez années de naissance, année de vie et événements historiques. Décochez « Tous les événements choisis » pour accepter au moins un événement. Quand une date manque, le calcul peut estimer une période de 40 ans. Ces résultats sont indicatifs.
 - Une case vide estompée est un parent **encore à rechercher** ; elle est dessinée sur tous les anneaux affichés. Une case **« Inconnu »** correspond à un parent explicitement inconnu selon l’acte : rien n’est dessiné au-delà. Un parent absent du fichier, un nom « Inconnu » ou un décès ne suffisent pas à le prouver. La saisie de cette attestation n’est pas encore disponible (issue #29). Une personne présente mais sans nom s’affiche « Sans nom ».
 - « Effacer les filtres » rétablit toutes les branches et conserve la langue et les pays.
-
-## Rechercher un ancêtre dans le disque
-
-Le champ « Rechercher un ancêtre dans ce disque » ne change jamais le centre. Il cherche tout ou partie du nom ou du prénom, sans tenir compte des majuscules ni des accents, parmi les ancêtres de la personne au centre, même au-delà des générations affichées. Toutes les correspondances visibles sont mises en évidence. La liste donne une ligne par numéro Sosa : en choisir une (clic, ou flèches puis Entrée) isole cette seule position et ouvre sa fiche. Si elle est au-delà du disque affiché, un bouton propose d’ajouter les générations nécessaires. Échap ferme la liste, « Effacer la recherche » retire la recherche sans toucher aux filtres. Les personnes vivantes masquées ne sont jamais trouvées ni comptées.
 
 ## Rechercher un ancêtre dans le disque
 
@@ -44,15 +40,31 @@ Les événements internationaux n’exigent aucun territoire.
 
 ## Implexes
 
-Quand un même ancêtre est atteint par plusieurs chemins depuis la personne centrale, le disque s’ouvre en **vue regroupée** : une seule case par personne, avec tous ses numéros Sosa (S16·20), et son ascendance dessinée une seule fois. Les branches sont réordonnées pour réunir les chemins ; le père n’est donc plus forcément à gauche. Quand deux chemins restent éloignés, un ruban **IMPLEXE** les relie à la case. Une alerte reste attachée à son chemin (« S30 ! »). La fiche liste chaque chemin. Le menu **Vue** revient au « Sosa classique ».
+Il y a un implexe quand on descend d’un même ancêtre par plusieurs branches. Dans le pilote, le menu **Vue**, au-dessus du disque, permet de passer d’**Implexes**, qui affiche une seule case par personne commune, à **Sosa classique**, qui affiche chaque position numérotée séparément. La fiche de la personne liste ses chemins Sosa. La vue Implexes peut réorganiser les branches, ce qui change leur position autour du disque.
 
-Les personnes sont réunies d’après leur fiche dans le GEDCOM, jamais d’après leur nom ou leurs dates : deux fiches en double restent deux cases. Sur un grand arbre avec de nombreux implexes, l’ordre trouvé n’est pas forcément le meilleur possible et le premier affichage peut prendre quelques secondes.
+Lorsque deux enfants ou plus dans le disque ont les mêmes deux parents, un trait commun relie les parents et une flèche distincte mène à chaque enfant. D’autres liaisons peuvent être dessinées par des rubans individuels. Un repère ★ ou ! sur une liaison signale le chemin concerné.
+
+Ouvrez **Filtres** et cochez **Implexes** pour mettre en évidence les branches des ancêtres communs jusqu’à l’enfant où elles se rejoignent. Décochez cette case pour retirer le surlignage violet tout en conservant la vue choisie et ses liens.
+
+Le regroupement se fait d’après les fiches du GEDCOM. Deux fiches distinctes restent séparées, même si leurs noms et dates coïncident.
+
+## Mode avancé avec Python
+
+Téléchargez le ZIP de la branche main depuis le menu Code de GitHub. Décompressez-le dans un dossier de travail privé. Installez [Python 3](https://www.python.org/downloads/). Lancez **lancer.command** sur Mac ou **lancer.bat** sous Windows. Si besoin, ouvrez un terminal dans le dossier et tapez `python3 disque.py` sur Mac ou `py -3 disque.py` sous Windows. Choisissez la langue (1 pour le français), cherchez **François Exemple**, confirmez le numéro, répondez « o » pour cet exemple fictif puis appuyez sur Entrée pour ignorer Obsidian. La page **disque.html** s’ouvre dans le navigateur.
+
+La page s’ouvre dans la langue choisie au premier lancement. Pour en changer durablement, relancez avec `--fr` ou `--en`, ou modifiez `"langue"` dans **reglages.json**.
+
+### Votre arbre avec Python
+
+Utilisez un autre dossier décompressé, hors du dépôt. Placez-y une copie de votre fichier .ged et relancez le programme. Gardez un seul export personnel, vérifiez le nom du fichier proposé. Une fois les réglages enregistrés, évitez de changer de GEDCOM dans ce dossier.
+
+Saisissez quelques lettres du nom, choisissez la personne puis répondez aux questions. Les noms et dates des vivants sont affichés, sauf si vous répondez oui à la question sur le masquage. Ils sont alors absents de la page, personne centrale comprise. Leurs champs de fiche ne sont pas recopiés non plus, mais les notes d’autres personnes peuvent les nommer. La détection des vivants repose sur des estimations. Masquez-les avant de partager la page. Un choix déjà enregistré dans **reglages.json** (`afficher_vivants`) reste appliqué. Appuyez sur Entrée pour ignorer Obsidian. Le programme crée **disque.html** dans ce dossier. Chaque relance actualise cette page et réutilise **reglages.json**. Renommez ce fichier pour refaire les choix.
 
 ## Notes facultatives
 
 Indiquez le dossier d’un coffre si vous souhaitez suivre vos recherches. Le programme crée les fichiers manquants dans **Disque généalogique** (**Genealogy wheel** si vous avez choisi l’anglais). Un dossier ou un fichier déjà créé dans l’une des deux langues est réutilisé, sans déplacement ni réécriture. Chaque autre centre configuré possède son propre sous-dossier. Utilisez un coffre de test pour débuter. Réservez le dossier principal à la même personne de départ. Les Sosa des notes sont ceux du centre de recherche, même quand vous explorez un autre point de vue : la page le rappelle et donne le numéro à utiliser.
 
-Dans **Priorités et statuts.md**, sous l’en-tête du tableau, ajoutez par exemple `| 128 | prioritaire | Parents à trouver |`. Les autres statuts sont « à vérifier », « attente », « résolu » et « impasse » ; leurs équivalents anglais (priority, to check, waiting, resolved, dead end) sont acceptés. Seules les priorités avec parent manquant passent en orange. Un point d’interrogation dans le nom ou « à vérifier » donne du rose. « résolu » neutralise la case, « impasse » bloque aussi la branche. Dans **Fiches.md**, recopiez le modèle sans retrait sous `## S128`. Relancez le programme puis ouvrez la fiche sur le disque. Les informations saisies restent dans leur langue d’origine.
+Dans **Priorités et statuts.md**, sous l’en-tête du tableau, ajoutez par exemple `| 128 | prioritaire | Parents à trouver |`. Les autres statuts sont « à vérifier », « attente », « résolu » et « impasse » ; leurs équivalents anglais (priority, to check, waiting, resolved, dead end) sont acceptés. Seules les priorités avec parent manquant passent en orange. Un point d’interrogation dans le nom ou le statut « à vérifier » signale un point à contrôler. Dans le pilote navigateur, le rose apparaît quand **À vérifier ou contradictoire** est coché. « résolu » neutralise la case, « impasse » bloque aussi la branche. Dans **Fiches.md**, recopiez le modèle sans retrait sous `## S128`. Relancez le programme puis ouvrez la fiche sur le disque. Les informations saisies restent dans leur langue d’origine.
 
 ## Carnet d’enquêtes
 
