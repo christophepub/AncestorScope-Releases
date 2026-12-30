@@ -29,7 +29,7 @@ def page(modele, code, textes):
         )
     p = re.sub(r'(<(\w+)[^>]* data-t="(\w+)"[^>]*>)[^<]*(</\2>)',
                lambda m: m[1] + html.escape(textes[m[3]], quote=False) + m[4], p)
-    return re.sub(r'((?:href|src)=")(app\.css|app\.js|apercu\.jpg|logo\.svg|vue\.html)', r"\1../\2", p)
+    return re.sub(r'((?:href|src)=")(app\.css|app\.js|apercu\.jpg|logo\.png|vue\.html)', r"\1../\2", p)
 
 
 def generer(site):

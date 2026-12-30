@@ -159,9 +159,9 @@ async function moduleEmbarque(nom) {
     )
     if compte != 1:
         raise ValueError("Feuille de style attendue")
-    logo = "data:image/svg+xml;base64," + base64.b64encode((site / "logo.svg").read_bytes()).decode("ascii")
-    page = remplacer(page, 'href="logo.svg"', 'href="' + logo + '"')
-    page = remplacer(page, 'src="logo.svg"', 'src="' + logo + '"')
+    logo = "data:image/png;base64," + base64.b64encode((site / "logo.png").read_bytes()).decode("ascii")
+    page = remplacer(page, 'href="logo.png"', 'href="' + logo + '"')
+    page = remplacer(page, 'src="logo.png"', 'src="' + logo + '"')
     apercu = "data:image/jpeg;base64," + base64.b64encode((site / "apercu.jpg").read_bytes()).decode("ascii")
     page = remplacer(page, 'src="apercu.jpg"', 'src="' + apercu + '"')
     page = remplacer(page, 'src="vue.html"', 'srcdoc="' + html.escape(lire("vue.html"), quote=True) + '"')
