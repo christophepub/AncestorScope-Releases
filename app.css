@@ -80,3 +80,11 @@ h1 { font-size: clamp(1.7rem, 4vw, 2.55rem); }
 .vitrine li { margin: .35rem 0; }
 .disque-actif .vitrine, .disque-actif .apercu { display: none; }
 .disque-actif .accueil { position: static; flex-direction: row; justify-content: flex-start; min-height: 0; padding: .4rem .6rem; }
+
+/* Fichier lu, centre pas encore choisi : la question doit sauter aux yeux. */
+.choisir-centre .apercu, .choisir-centre .vitrine { display: none; }
+.choisir-centre:not(.disque-actif) .accueil { min-height: 0; padding-right: clamp(1rem, 2.4vw, 1.65rem); }
+.choisir-centre:not(.disque-actif) #centre { margin: 1rem 0 40vh; padding: 1.25rem; border: 2px solid #8adbec; border-radius: 1rem; background: #101a2c; }
+.choisir-centre:not(.disque-actif) #centre label span { flex-basis: 100%; font-size: 1.4rem; font-weight: 720; }
+.choisir-centre:not(.disque-actif) #recherche { width: min(100%, 28rem); border-color: #8adbec; }
+.disque-actif [data-t="chercher_aide"] { display: none; }

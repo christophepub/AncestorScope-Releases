@@ -67,6 +67,7 @@ function quitterArbre() {
   occuper(true);
   effacer();
   $("centre").hidden = true;
+  document.body.classList.remove("choisir-centre");
   dire("lecture");
   return calcul;
 }
@@ -78,6 +79,11 @@ async function ouvrir(octets, dateGedcom = null, fictif = false, arbre = quitter
   if (r.erreur) { dire(r.erreur, r); return false; }
   $("centre").hidden = false;
   dire("lu", { total: r.total });
+  if (!fictif) {  // l'arbre fictif choisit son centre tout seul
+    document.body.classList.add("choisir-centre");
+    $("centre").scrollIntoView({ block: "center" });
+    $("recherche").focus({ preventScroll: true });
+  }
   return true;
 }
 
