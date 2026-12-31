@@ -1,14 +1,16 @@
 """Adaptateur du prototype Web : entrées et sorties seulement, tous les calculs restent dans disque.py."""
-import hashlib, json, pathlib
+import base64, hashlib, json, pathlib, re
 
 import carnet
 
 import disque
+import notes_obsidian as markdown
 
 personnes, masquees, en_vie = {}, {}, set()
 date_gedcom, demo = None, False
 identites = None
 refs = []
+contexte_suivi = None
 historique = disque.charger_historique()
 
 
@@ -19,8 +21,8 @@ def langues_disponibles():
 
 def ouvrir(octets, modification=None, fictif=False):
     """Lit un GEDCOM depuis la mémoire. Le nom du fichier choisi n'est jamais transmis ici."""
-    global personnes, masquees, en_vie, date_gedcom, demo, identites, refs
-    identites, refs = None, []
+    global personnes, masquees, en_vie, date_gedcom, demo, identites, refs, contexte_suivi
+    identites, refs, contexte_suivi = None, [], None
     personnes, masquees, en_vie = {}, {}, set()
     date_gedcom, demo = disque.horodatage_gedcom(modification), bool(fictif)
     f = pathlib.Path("/tmp/arbre.ged")
@@ -50,28 +52,43 @@ def chercher(question, montrer):
     return json.dumps(trouves, ensure_ascii=False)
 
 
-def construire_disque(centre, langue, montrer):
-    global refs
+def construire_disque(centre, langue, montrer, suivi=False):
+    global refs, contexte_suivi
+    contexte_suivi = None
     refs = list(personnes) if montrer else []
     disque.LANGUE = langue
     # Périmètre du prototype : le disque seul. Ni carnet, ni sources, ni constats de cohérence.
     page, ancetres = disque.construire(personnes, [centre], montrer, "", langue, ["fr"], historique,
                                          demo=demo, carnet_page=False, date_gedcom=date_gedcom)
-    return json.dumps({"page": page, "ancetres": ancetres}, ensure_ascii=False)
+    resultat = {"page": page, "ancetres": ancetres}
+    if suivi and montrer:
+        rang = {ref: i for i, ref in enumerate(refs)}
+        positions = disque.positions(personnes, centre)
+        cles = {str(rang[ref]): cle for ref in set(positions.values()) if (cle := cle_note(rang[ref]))}
+        cle_centre = cle_note(rang[centre])
+        if cle_centre:
+            contexte_suivi = {"arbre": identites["digest"], "centre": cle_centre, "index": rang[centre],
+                              "nom": personnes[centre]["nom"],
+                              "noms": {cles[str(rang[ref])]: personnes[ref]["nom"] for ref in set(positions.values())
+                                       if str(rang[ref]) in cles},
+                              "positions": {str(s): cles[str(rang[ref])] for s, ref in positions.items()
+                                            if str(rang[ref]) in cles}, "personnes": cles}
+            resultat["suivi"] = contexte_suivi
+    return json.dumps(resultat, ensure_ascii=False)
 
 
-def identite_note(index):
+def cle_note(index):
     """Clé personnelle stable si le GEDCOM fournit un identifiant unique.
 
     Sans identifiant persistant, on exige des repères exacts et uniques, ou
     le même export. La position Sosa ne participe jamais au rattachement.
     """
     global identites
-    if demo or type(index) is not int or not 0 <= index < len(refs):
-        return "null"
+    if type(index) is not int or not 0 <= index < len(refs):
+        return None
     ref = refs[index]
     if personnes[ref].get("reserve") or personnes[ref].get("tus"):
-        return "null"
+        return None
     if identites is None:
         identites = carnet.donnees_page(personnes, list(personnes), set(), True)
     fiche = identites["persons"][index]
@@ -87,4 +104,142 @@ def identite_note(index):
             champs = ["repères", *[carnet.plat(v) for k, v in r.items() if k != "death_date"]]
         else:
             champs = ["export", identites["digest"], fiche["x"]]
-    return json.dumps(hashlib.sha256(json.dumps(champs).encode("utf-8")).hexdigest())
+    return hashlib.sha256(json.dumps(champs).encode("utf-8")).hexdigest()
+
+
+def identite_note(index):
+    return json.dumps(None if demo else cle_note(index))
+
+
+MARQUE_SUIVI = re.compile(rb"^<!-- ancestorscope-suivi-v2 ([A-Za-z0-9_=-]+) -->\r?$", re.M)
+LIMITE_MARKDOWN = 2_000_000
+
+
+def valider_suivi(donnees):
+    try:
+        propres = markdown.valider(json.loads(donnees), {})
+    except (ValueError, AttributeError, markdown.Refus):
+        return json.dumps({"erreur": "champs"})
+    return json.dumps({"champs": {k: v for k, v in propres.items() if v}}, ensure_ascii=False)
+
+
+def exporter_suivi(donnees, langue):
+    if not contexte_suivi:
+        return json.dumps({"erreur": "contexte"})
+    contenu = json.loads(donnees)
+    fiches = contenu["fiches"]
+    originaux = contenu.get("originaux")
+    modeles = disque.LANGUES[langue]["notes"]
+    cartes = (originaux["fiches"] if originaux else modeles["cards_template"]).encode()
+    statuts = (originaux["statuts"] if originaux else modeles["status_template"]).encode()
+    reperes = {}
+    connus = set(contexte_suivi["positions"].values())
+    try:
+        # Conserver la prose, les titres et les autres lignes des copies importées.
+        # Les Sosa importés non édités gardent leurs octets tels quels.
+        importes = originaux["positions"] if originaux else {}
+        for numero, cle in contexte_suivi["positions"].items():
+            f = fiches.get(cle)
+            ancienne_position = numero in importes
+            if not f and not ancienne_position:
+                continue
+            f = f or {}
+            sosa = int(numero)
+            propres = markdown.valider(f.get("champs", {}), {})
+            codes = f.get("statuts", [])
+            if ancienne_position:
+                ancien = markdown.lire(statuts, cartes, sosa, disque.LANGUES)
+                changements = {k: propres.get(k, "") for k in set(ancien["champs"]) | set(propres)}
+                cartes = markdown.modifier_fiche(cartes, sosa, changements, disque.LANGUES, langue)
+                statuts = markdown.modifier_statuts(statuts, sosa, codes, disque.LANGUES, langue)
+            elif cle not in importes.values():
+                cartes = markdown.modifier_fiche(cartes, sosa, propres, disque.LANGUES, langue)
+                nouvelles = []
+                for code in markdown.STATUTS:
+                    if code in codes:
+                        libelle = modeles["statuses"][code][0]
+                        motif = f.get("motifs", {}).get(code, "")
+                        if "|" in motif or len(motif.splitlines()) > 1:
+                            raise markdown.Refus("motif")
+                        nouvelles.append(f"| {numero} | {libelle} | {motif} |")
+                if nouvelles:
+                    lignes = markdown.decouper(statuts)
+                    reconnues = [k for k, _, code, _ in markdown.lignes_statuts(lignes, markdown.alias(disque.LANGUES, "statuses")) if code]
+                    markdown.inserer(lignes, markdown.position_tableau(lignes, reconnues), nouvelles)
+                    statuts = markdown.assembler(lignes)
+            else:
+                continue
+            if f:
+                reperes[numero] = cle
+        if set(fiches) - connus:
+            return json.dumps({"erreur": "correspondance"})
+        meta = {k: contexte_suivi[k] for k in ("arbre", "centre")} | {"positions": reperes, "revision": contenu.get("revision")}
+        marque = b"\n<!-- ancestorscope-suivi-v2 " + base64.urlsafe_b64encode(json.dumps(meta).encode()) + b" -->\n"
+        if max(len(cartes), len(statuts)) + len(marque) > LIMITE_MARKDOWN:
+            raise markdown.Refus("taille")
+        return json.dumps([{"nom": modeles["cards_file"], "texte": (cartes + marque).decode()},
+                           {"nom": modeles["status_file"], "texte": (statuts + marque).decode()}], ensure_ascii=False)
+    except markdown.Refus:
+        return json.dumps({"erreur": "champs"})
+
+
+def importer_suivi(octets_statuts, octets_fiches):
+    """Lit des copies. Avec repères AncestorScope, rattache seulement les identités reconnues."""
+    if not contexte_suivi:
+        return json.dumps({"erreur": "contexte"})
+    fichiers = [bytes(x.to_py() if hasattr(x, "to_py") else x) for x in (octets_statuts, octets_fiches)]
+    if any(len(x) > LIMITE_MARKDOWN for x in fichiers):
+        return json.dumps({"erreur": "taille"})
+    try:
+        mentions = [MARQUE_SUIVI.findall(x) for x in fichiers]
+        if any(mentions) and (len(mentions[0]) != 1 or mentions[0] != mentions[1]):
+            raise markdown.Refus("contexte")
+        meta = json.loads(base64.urlsafe_b64decode(mentions[0][0])) if mentions[0] else None
+        if any(mentions) and (not isinstance(meta, dict) or meta["centre"] != contexte_suivi["centre"]):
+            raise markdown.Refus("contexte")
+        lignes_statuts, lignes_fiches = map(markdown.decouper, fichiers)
+        tous_statuts = list(markdown.lignes_statuts(lignes_statuts, markdown.alias(disque.LANGUES, "statuses")))
+        if any(code is None for _, _, code, _ in tous_statuts):
+            raise markdown.Refus("statut")
+        fiches_md = markdown.analyser_fiches(lignes_fiches, markdown.alias(disque.LANGUES, "fields"))
+        if any(len(f["titres"]) != 1 for f in fiches_md.values()):
+            raise markdown.Refus("ambigu")
+        numerotes = {s for _, s, _, _ in tous_statuts} | {s for s, f in fiches_md.items() if f["champs"]}
+        resultat, liens = {}, {}
+        positions = contexte_suivi["positions"]
+        presentes = set(positions.values())
+        statuts_par_sosa = {}
+        for k, s, code, _ in tous_statuts:
+            motifs = statuts_par_sosa.setdefault(s, {})
+            if code in motifs:
+                raise markdown.Refus("ambigu")
+            if motif := markdown.motif_de(lignes_statuts[k]):
+                motifs[code] = motif
+            else:
+                motifs[code] = ""
+        for s in sorted(numerotes):
+            cle = meta["positions"].get(str(s)) if meta else positions.get(str(s))
+            if meta and not cle and meta["arbre"] == contexte_suivi["arbre"]:
+                cle = positions.get(str(s))
+            if cle not in presentes:
+                raise markdown.Refus("correspondance")
+            champs = {}
+            for code, indices in fiches_md.get(s, {}).get("champs", {}).items():
+                if len(indices) != 1 or markdown.continuee(lignes_fiches, indices[0]):
+                    raise markdown.Refus("ambigu")
+                champs[code] = markdown.valeur_de(lignes_fiches[indices[0]])
+            statuts = statuts_par_sosa.get(s, {})
+            suivi = {"champs": champs, "statuts": [c for c in markdown.STATUTS if c in statuts],
+                     "motifs": {code: motif for code, motif in statuts.items() if motif}}
+            if cle in resultat and resultat[cle] != suivi:
+                raise markdown.Refus("ambigu")
+            resultat[cle] = suivi
+            liens[str(s)] = cle
+        originaux = None
+        if all(positions.get(s) == cle for s, cle in liens.items()):
+            # Repartir des copies tant que chaque Sosa désigne la même personne.
+            originaux = {"positions": liens, **{nom: MARQUE_SUIVI.sub(b"", octets).decode("utf-8")
+                         for nom, octets in zip(("statuts", "fiches"), fichiers, strict=True)}}
+        return json.dumps({"fiches": resultat, "originaux": originaux}, ensure_ascii=False)
+    except (ValueError, KeyError, TypeError, markdown.Refus) as e:
+        return json.dumps({"erreur": e.code if isinstance(e, markdown.Refus) else "structure"})

@@ -76,7 +76,7 @@ async function moduleEmbarque(nom) {
         app, 'const base = new URL(racine, new URL("./", location.href).href).href;',
         'const base = "https://ancestorscope.invalid/";',
     )
-    app = remplacer(app, 'await (await fetch(base + "textes.json")).json()', json.dumps(textes, ensure_ascii=False))
+    app = remplacer(app, 'await (await fetch(base + "textes.json?v=v2-accueil-1")).json()', json.dumps(textes, ensure_ascii=False))
     app = remplacer(
         app, 'const source = await (await fetch(base + "worker.js", { cache: "no-cache" })).text();',
         'const chargeur = document.getElementById("moteur-local");\n'
@@ -141,13 +141,11 @@ async function moduleEmbarque(nom) {
     page = remplacer(page, '<small data-t="prototype">Page pilote</small>',
                      '<small data-t="prototype">Version locale</small>')
     page = re.sub(r'^<link rel="(?:canonical|alternate)"[^>]*>\n', "", page, flags=re.MULTILINE)
-    page, compte = re.subn(
-        r'<p data-t="confidentialite">[^<]*</p>',
-        '<p data-t="confidentialite">Ce disque fonctionne hors ligne. Votre GEDCOM reste sur votre ordinateur.</p>',
-        page,
-    )
+    page, compte = re.subn(r'<p data-t="accroche">[^<]*</p>',
+                           '<p data-t="confidentialite">Ce disque fonctionne hors ligne. Votre GEDCOM reste sur votre ordinateur.</p>',
+                           page)
     if compte != 1:
-        raise ValueError("Texte de confidentialité attendu")
+        raise ValueError("Accroche publique attendue")
     page = re.sub(r'^<meta property="og:[^"]+"[^>]*>\n', "", page, flags=re.MULTILINE)
     page, compte = re.subn(r'^<section class="vitrine">.*?^</section>\n', "", page, flags=re.MULTILINE | re.DOTALL)
     if compte != 1:

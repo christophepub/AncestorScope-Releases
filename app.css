@@ -50,6 +50,7 @@ h1 { font-size: clamp(1.7rem, 4vw, 2.55rem); }
 .disque-actif .accueil { padding: .4rem .6rem; display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .8rem; }
 .disque-actif .accueil > h1,
 .disque-actif .accueil > small,
+.disque-actif .accueil > p[data-t="accroche"],
 .disque-actif .accueil > p[data-t="confidentialite"],
 .disque-actif .alternative small { display: none; }
 .disque-actif .accueil .alternative, .disque-actif .masquage { margin: 0; }
@@ -71,6 +72,9 @@ h1 { font-size: clamp(1.7rem, 4vw, 2.55rem); }
   .apercu { position: absolute; right: 2.5rem; top: 50%; width: min(42%, 31rem); margin: 0; transform: translateY(-50%); }
   h1 { font-size: clamp(2.4rem, 4.4vw, 3.6rem); }
 }
+@media (min-width: 56rem) and (max-height: 34rem) {
+  .accueil { justify-content: flex-start; }
+}
 .vitrine { margin: 2.5rem 0 3rem; }
 .vitrine h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
 .vitrine p, .vitrine li { color: #b6c8d8; line-height: 1.55; margin: 0; }
@@ -84,9 +88,9 @@ h1 { font-size: clamp(1.7rem, 4vw, 2.55rem); }
 #memoire-locale { margin-block: .75rem; }
 #memoire-locale label { display: inline-flex; gap: .4rem; align-items: center; }
 #etat-local:empty, #etat-note:empty { display: none; }
-#dialog-note { width: min(32rem, calc(100% - 2rem)); max-height: 85vh; color: inherit;
+#dialog-note, #dialog-suivi { width: min(32rem, calc(100% - 2rem)); max-height: 85vh; color: inherit;
   background: #101c2d; border: 1px solid #5b8299; border-radius: .75rem; }
-#dialog-note::backdrop { background: rgb(0 0 0 / .65); }
+#dialog-note::backdrop, #dialog-suivi::backdrop { background: rgb(0 0 0 / .65); }
 #texte-note { box-sizing: border-box; display: block; width: 100%; margin-top: .5rem;
   padding: .6rem; color: inherit; background: #0a1321; border: 1px solid #5b8299; font: inherit; }
 
@@ -103,3 +107,22 @@ body:has(#vue.visible) #centre { display: none; }
 
 /* Disque à l'écran : toute la largeur, sinon le fond uni encadre le ciel étoilé sur grand écran. */
 body:has(#vue.visible) main { width: 100%; }
+
+.outils-disque { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .4rem; }
+.outils-disque:has(> button[hidden] + button[hidden]) { display: none; }
+#champs-note label, #dialog-suivi details label { display: grid; gap: .25rem; margin-block: .65rem; }
+#champs-note input { min-width: 0; padding: .5rem; color: inherit; background: #0a1321; border: 1px solid #5b8299; font: inherit; }
+#dialog-suivi details { margin-top: .75rem; }
+#dialog-suivi summary { cursor: pointer; }
+#dialog-suivi input[type=file] { max-width: 100%; }
+#etat-suivi:empty { display: none; }
+
+@media screen { #carnet-impression { display: none; } }
+@media print {
+  body:has(> #carnet-impression:not([hidden])) > :not(#carnet-impression) { display: none; }
+  body:has(> #carnet-impression:not([hidden])) { margin: 0; background: white; color: black; color-scheme: light; }
+  #carnet-impression { font: 11pt/1.45 system-ui, sans-serif; color: black; overflow-wrap: anywhere; }
+  #carnet-impression h2, #carnet-impression dt { break-after: avoid; }
+  #carnet-impression dt { font-weight: 650; }
+  #carnet-impression dd { margin: 0 0 .45rem; white-space: pre-wrap; }
+}

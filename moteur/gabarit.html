@@ -24,7 +24,7 @@ button{background:transparent;border:1px solid #6fe3ff;color:#6fe3ff;border-radi
 .ans{display:flex;align-items:center;gap:6px}#lieux .ans input{width:0;flex:1}
 .barre{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.barre button{margin:0}
 select{font:inherit;background:#04102a;color:#a9bdce;border:1px solid #6fe3ff55;border-radius:3px;padding:3px 6px}
-#bandeau{position:fixed;left:8px;right:8px;top:8px;z-index:5;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:flex-end;padding:6px 10px}#bandeau button{margin:0}#bandeau [hidden]{display:none}#bandeau label{display:flex;gap:6px;align-items:center}#bandeau .groupe{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#gen{width:120px}#filtres{margin-right:auto!important}
+#bandeau{position:fixed;left:8px;right:8px;top:8px;z-index:5;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:flex-end;padding:6px 10px}#bandeau button{margin:0}#bandeau [hidden]{display:none}#bandeau label{display:flex;gap:6px;align-items:center}#bandeau .groupe{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#gen{width:120px}#filtres{display:inline-grid}#filtres span{grid-area:1/1}#filtres span[aria-hidden="true"]{visibility:hidden}
 #panneau-aide{position:fixed;right:8px;z-index:6;width:min(420px,calc(100vw - 42px));max-height:60vh;overflow:auto}
 #stats{position:fixed;left:8px;bottom:8px;z-index:3;max-width:calc(100vw - 42px);padding:6px 10px;font-size:12px}#panneau-aide ul{padding-left:18px;margin:6px 0}#panneau-aide li{margin:4px 0}
 #avis{color:#ffab2e}
@@ -33,10 +33,11 @@ select{font:inherit;background:#04102a;color:#a9bdce;border:1px solid #6fe3ff55;
 #sig-texte{box-sizing:border-box;display:block;width:100%;margin-top:4px;background:#02040c;color:#a9bdce;border:1px solid #6fe3ff55;border-radius:3px;padding:8px;font:13px ui-monospace,monospace;resize:vertical}
 .coin{position:fixed;width:30px;height:30px;border:2px solid #6fe3ffcc;z-index:2;pointer-events:none}
 </style><canvas id="c"></canvas>
-<header class="box" id="bandeau"><button id="filtres" data-i18n="filters" aria-expanded="true" aria-controls="side"></button>
+<header class="box" id="bandeau">
 <span class="groupe"><label id="bloc-vue" hidden><span data-i18n="view"></span> <select id="vue"><option value="regroupee" data-i18n="view_grouped"></option><option value="classique" data-i18n="view_classic"></option></select></label>
 <label><span id="glab"></span> <span id="gl"></span> <input type="range" id="gen" min="3" data-i18n-aria="generations"></label></span>
-<button class="signaler" data-i18n="report" aria-haspopup="dialog"></button><button id="aide" data-i18n="help" aria-expanded="false" aria-controls="panneau-aide"></button><label><span data-i18n="language"></span> <select id="lang"></select></label></header>
+<button class="signaler" data-i18n="report" aria-haspopup="dialog"></button><button id="aide" data-i18n="help" aria-expanded="false" aria-controls="panneau-aide"></button><label><span data-i18n="language"></span> <select id="lang"></select></label>
+<button id="filtres" aria-expanded="true" aria-controls="side"><span data-i18n="show_filters" aria-hidden="true"></span><span data-i18n="hide_filters"></span></button></header>
 <div class="box" id="panneau-aide" hidden></div><div class="box d" id="stats"><div id="stats-chiffres"></div><small id="source-gedcom" hidden></small></div>
 <div id="side"><h1 id="titre"></h1>
 <div class="box" id="top"><div id="filiation" role="status" hidden></div><div id="leg"></div><button id="reset" data-i18n="reset_view"></button><div class="d" id="sens"></div></div>
@@ -237,7 +238,13 @@ function placer(){const h=$("bandeau").offsetHeight+16;$("side").style.top=h+"px
  const aide=$("panneau-aide");aide.style.top=h+"px";aide.style.maxHeight=`min(60vh,calc(100vh - ${h+28}px))`;
  // Fenêtre étroite : les outils de l'atelier tiennent entre le bandeau et le cartouche.
  const outils=$("atelier");if(outils){const bas=W<700?$("stats").offsetHeight+16:12;outils.style.bottom=bas+"px";outils.style.maxHeight=`calc(100vh - ${h+bas+28}px)`;outils.style.overflow="auto"}}
-function plier(ferme){$("side").hidden=ferme;$("filtres").setAttribute("aria-expanded",String(!ferme))}
+function plier(ferme){
+ const bouton=$("filtres");
+ $("side").hidden=ferme;
+ bouton.setAttribute("aria-expanded",String(!ferme));
+ bouton.children[0].setAttribute("aria-hidden",String(!ferme));
+ bouton.children[1].setAttribute("aria-hidden",String(ferme));
+}
 $("filtres").onclick=()=>plier(!$("side").hidden);
 function size(){if(W>=700&&innerWidth<700)plier(true);W=innerWidth;H=innerHeight;const r=devicePixelRatio||1;c.width=W*r;c.height=H*r;c.style.width=W+"px";c.style.height=H+"px";placer();reset()}
 if(innerWidth<700)plier(true);
@@ -773,7 +780,7 @@ $("vider").onclick=()=>{FILTRE.clear();IMPLEXES=false;Object.values(SEL).forEach
 APRES_BASCULE.push(()=>{racine_listes=undefined});
 size();setGen(gmax);listes();
 })();
-</script><div id="choix"><input id="q" type="search" data-i18n-ph="search_placeholder" data-i18n-aria="search_placeholder" autocomplete="off"><div class="d" id="aide-q"></div><div id="res"></div><button id="moi" data-i18n="back_to_me"></button></div>
+</script><div id="choix"><input id="q" type="search" data-i18n-ph="search_placeholder" data-i18n-aria="search_placeholder" autocomplete="off"><div class="d" id="aide-q"></div><div id="res"></div><button id="moi"></button></div>
 <style>#choix{margin-bottom:10px}#q{box-sizing:border-box;width:100%;background:#04102a;color:#a9bdce;border:1px solid #6fe3ff88;border-radius:3px;padding:7px 9px;font:inherit}
 #res{max-height:210px;overflow:auto}#res a{padding:4px 2px;border-bottom:1px solid #6fe3ff22}#res a:first-child{background:#6fe3ff22}</style>
 <script>
@@ -781,16 +788,16 @@ size();setGen(gmax);listes();
 $("top").prepend($("choix"));
 // Les personnes vivantes masquées ne sont pas proposées.
 const liste=N.map((n,i)=>({i,n})).filter(e=>!e.n.m);
-const moiMeme=CASE.get(1);
+const centreInitial=CASE.get(1);
 const CENTRES=/*CENTRES*/{},MASQUE=/*MASQUE*/{};
-let contexte=moiMeme;
+let contexte=centreInitial;
 const select=document.createElement("select");
 select.id="centre-recherche";select.dataset.i18nAria="research_center";
 select.style.cssText="width:100%;margin-top:7px;background:#04102a;color:#a9bdce;padding:6px;border:1px solid #6fe3ff88";
 for(const i of Object.keys(CENTRES)){const opt=document.createElement("option");opt.value=i;select.append(opt)}
 const nomCentre=i=>{const c=CENTRES[i];return c.nom||(c.numero?t("center_additional",{number:c.numero}):t("center_main_private"))};
 if(Object.keys(CENTRES).length>1) $("choix").append(select);
-select.value=String(moiMeme);
+select.value=String(centreInitial);
 let statutParCase=new Map();
 // Numéro, dans le centre de recherche courant, de chaque case affichée.
 const CHEMIN=new Map();
@@ -799,7 +806,7 @@ function choisirContexte(i){
   if(CENTRES[i]) contexte=i;
   else if(!Object.values(CENTRES[contexte]?.cases||{}).includes(i)){
     const c=Object.keys(CENTRES).find(k=>Object.values(CENTRES[k].cases).includes(i));
-    contexte=c===undefined?moiMeme:Number(c);
+    contexte=c===undefined?centreInitial:Number(c);
   }
   select.value=String(contexte);
 }
@@ -843,11 +850,14 @@ notesDe=s=>{const c=CENTRES[contexte],i=CASE.get(s);if(!c||N[i].m)return null;
  return tous.length?{centre:String(contexte),nom:nomCentre(contexte),personne:i,positions:CASE.get(1)===contexte?[s]:[CHEMIN.get(s),...tous.filter(n=>n!==CHEMIN.get(s))]}:null};
 majStatuts=tables=>{for(const k in tables)if(CENTRES[k])CENTRES[k].statuts=tables[k].statuts;draw()};
 RENDUS.push(()=>{for(const o of select.options)o.textContent=t("research_option",{name:nomCentre(o.value)});aideRecherche();
+ const initial=N[centreInitial];
+ $("moi").textContent=initial?.n&&!initial.m&&!initial.rs&&!initial.u
+   ?t("back_to_initial_person",{name:nomDe(initial)}):t("back_to_initial_center");
  if($("res").innerHTML)chercher();else if($("q").value)$("q").value=nomDe(N[CASE.get(1)])});
 $("q").oninput=chercher;$("q").onfocus=()=>$("q").select();
 $("q").onkeydown=e=>{if(e.key==="Enter"&&trouves.length)$("res").querySelector("a[data-r]").click();if(e.key==="Escape"){$("res").innerHTML="";$("q").value=""}};
 $("res").onclick=e=>{const a=e.target.closest("a[data-r]");if(a)centrer(+a.dataset.r,CHEMIN.get(+a.dataset.case))};
-$("moi").onclick=()=>{centrer(moiMeme);$("q").value=""};
+$("moi").onclick=()=>{centrer(centreInitial);$("q").value=""};
 // Points d'appui de « Mes enquêtes » (mesenquetes.js).
 window.ANCESTRE={CENTRES,CHEMIN,centrer,contexte:()=>contexte};
 // Export masqué d'une page privée : le temps de composer, le disque est repris tel que généré sans les vivants

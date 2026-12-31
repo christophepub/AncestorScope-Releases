@@ -28,7 +28,10 @@ const actions = {
   ouvrir: m => api.ouvrir(m.octets, m.dateGedcom, m.fictif),
   chercher: m => api.chercher(m.question, m.montrer),
   identiteNote: m => api.identite_note(m.index),
-  disque: m => api.construire_disque(m.centre, m.langue, m.montrer),
+  validerSuivi: m => api.valider_suivi(m.donnees),
+  exporterSuivi: m => api.exporter_suivi(m.donnees, m.langue),
+  importerSuivi: m => api.importer_suivi(m.statuts, m.fiches),
+  disque: m => api.construire_disque(m.centre, m.langue, m.montrer, Boolean(m.suivi)),
 };
 
 let file = Promise.resolve();

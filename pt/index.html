@@ -22,7 +22,7 @@
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="AncestorScope — Interactive ancestor wheel with a fictional family tree">
-<link rel="stylesheet" href="../app.css?v=largeur-4">
+<link rel="stylesheet" href="../app.css?v=v2-accueil-1">
 <link rel="icon" type="image/png" sizes="128x128" href="../logo.png">
 </head>
 <body>
@@ -34,7 +34,7 @@
 <section class="accueil">
   <small data-t="prototype">Versão piloto</small>
   <h1 data-t="titre">Explore a sua árvore genealógica</h1>
-  <p data-t="confidentialite">O seu navegador lê o GEDCOM no seu dispositivo e guarda aí as suas notas. Nem o ficheiro nem as notas são enviados para o servidor.</p>
+  <p data-t="accroche">Abra o seu GEDCOM, veja os seus antepassados num único disco genealógico e imprima-o. Os seus ficheiros ficam no seu dispositivo.</p>
   <div class="actions">
     <button id="ouvrir-fichier" class="principal" data-t="ouvrir" disabled>Abrir o meu ficheiro GEDCOM</button>
     <input id="fichier" type="file" accept=".ged,.gedcom" hidden disabled>
@@ -57,31 +57,55 @@
   <p id="note-masque" data-t="note_masque" hidden>As pessoas vivas ocultas não aparecem nas sugestões. Escolha a pessoa no centro antes de as ocultar.</p>
   <ul id="resultats"></ul>
 </section>
-<p><button id="enregistrer" data-t="enregistrer" hidden>Guardar a roda (HTML)</button></p>
-<iframe id="vue" src="../vue.html?v=notes-locales-1" sandbox="allow-scripts allow-downloads allow-modals" title="Disque / Disc"></iframe>
+<div class="outils-disque">
+  <button id="enregistrer" data-t="enregistrer" hidden>Guardar a roda (HTML)</button>
+  <button id="ouvrir-suivi" data-t="fichiers_suivi" hidden>Ficheiros de investigação</button>
+</div>
+<iframe id="vue" src="../vue.html?v=v2-suivi-1" sandbox="allow-scripts allow-downloads allow-modals" title="Disque / Disc"></iframe>
 <dialog id="dialog-note" aria-labelledby="titre-note">
   <h2 id="titre-note"></h2>
-  <label for="texte-note" data-t="note_personnelle">A tua nota</label>
-  <textarea id="texte-note" rows="6" maxlength="16000"></textarea>
-  <p data-t="note_locale">Esta nota fica neste navegador. Ao apagar os dados do site, também apagas as notas. As notas não podem ser exportadas e uma nova exportação da árvore pode deixar de as encontrar: guarda uma cópia do que for importante.</p>
+  <p id="identite-note"></p>
+  <div id="ancienne-note" hidden><label for="texte-note" data-t="note_ancienne">Nota pessoal anterior</label>
+    <textarea id="texte-note" rows="3" readonly></textarea></div>
+  <label><input id="note-priorite" type="checkbox"> <span data-t="priorite">Pesquisa prioritária</span></label>
+  <div id="champs-note"></div>
+  <p data-t="note_locale">A investigação fica neste navegador. Descarregue os dois ficheiros Markdown para guardar uma cópia.</p>
   <p id="etat-note" role="status"></p>
   <button id="sauver-note" data-t="sauver_note">Guardar nota</button>
   <button id="fermer-note" data-t="fermer_note">Fechar</button>
 </dialog>
+<dialog id="dialog-suivi" aria-labelledby="titre-suivi">
+  <h2 id="titre-suivi" data-t="fichiers_suivi">Ficheiros de investigação</h2>
+  <p id="centre-suivi"></p>
+  <p data-t="suivi_aide">Descarregue os ficheiros Markdown desta pessoa central. A importação lê uma cópia.</p>
+  <button id="reprendre-suivi" data-t="suivi_reprendre" hidden>Recuperar a investigação do GEDCOM anterior</button>
+  <button id="exporter-fiches" data-t="fiches_exporter">Descarregar fichas</button>
+  <button id="imprimer-suivi" data-t="imprimer_suivi">Imprimir o caderno de investigação</button>
+  <button id="exporter-statuts" data-t="statuts_exporter">Descarregar prioridades e estados</button>
+  <details id="importer-suivi">
+    <summary data-t="suivi_importer">Importar os dois ficheiros</summary>
+    <p data-t="suivi_import_aide">Escolha os ficheiros da pessoa central indicada. Se não tiverem identificadores AncestorScope, confirme os números Sosa.</p>
+    <label><span data-t="fiches_fichier">Fichas Markdown</span> <input id="fichier-fiches" type="file" accept=".md,text/markdown,text/plain"></label>
+    <label><span data-t="statuts_fichier">Prioridades e estados Markdown</span> <input id="fichier-statuts" type="file" accept=".md,text/markdown,text/plain"></label>
+    <button id="confirmer-suivi" data-t="suivi_importer">Importar os dois ficheiros</button>
+  </details>
+  <p id="etat-suivi" role="status"></p>
+  <button id="fermer-suivi" data-t="fermer_note">Fechar</button>
+</dialog>
 <section class="vitrine">
   <div class="atouts">
-    <article><h2 data-t="atout1_titre">O seu ficheiro fica consigo</h2><p data-t="atout1_texte">O navegador lê o GEDCOM no seu próprio dispositivo.</p></article>
+    <article><h2 data-t="atout1_titre">Os seus dados ficam consigo</h2><p data-t="atout1_texte">O seu ficheiro GEDCOM e as suas notas não são enviados para os nossos servidores. Se guardar uma cópia do GEDCOM, ela fica neste navegador.</p></article>
     <article><h2 data-t="atout2_titre">Sem conta nem instalação</h2><p data-t="atout2_texte">Abra a página, escolha o ficheiro e depois a pessoa do centro.</p></article>
-    <article><h2 data-t="atout3_titre">Reabra o seu último GEDCOM</h2><p data-t="atout3_texte">Se optar por guardar uma cópia do seu GEDCOM, esta fica neste navegador.</p></article>
   </div>
   <h2 data-t="etapes_titre">Em três passos</h2>
   <ol>
     <li data-t="etape1">Exporte a sua árvore em GEDCOM a partir do seu programa de genealogia.</li>
     <li data-t="etape2">Abra esse ficheiro aqui.</li>
-    <li data-t="etape3">Percorra os antepassados, procure um nome, imprima ou exporte o disco.</li>
+    <li data-t="etape3">Visualize os seus antepassados, procure um nome, tome notas de investigação e imprima ou exporte a roda.</li>
   </ol>
 </section>
 </main>
-<script src="../app.js?v=audit-5" type="module"></script>
+<section id="carnet-impression" hidden></section>
+<script src="../app.js?v=v2-accueil-1" type="module"></script>
 </body>
 </html>

@@ -14,35 +14,57 @@ iframe { display: block; width: 100%; height: 100%; border: 0; background: #080f
 <iframe id="disque" title="Disque / Disc"></iframe>
 <script>
 const type = "ancestorscope-pilote";
-let disque = document.getElementById("disque"), generation = -1, langue, note, actif = false;
+let disque = document.getElementById("disque"), generation = -1, langue, note, priorites, actif = false;
 function envoyerNote(e) {
-  if (!actif || e.source !== disque.contentWindow || e.data?.type !== "ancestorscope-note") return;
-  parent.postMessage({type: e.data.type, generation, index: e.data.index}, location.origin);
+  if (!actif || e.source !== disque.contentWindow || e.origin !== "null" || e.data?.type !== "ancestorscope-note") return;
+  parent.postMessage({type: e.data.type, generation, index: e.data.index, sosa: e.data.sosa, nom: e.data.nom}, location.origin);
 }
 addEventListener("message", envoyerNote);
-function montageNotes(libelle) {
+function montageNotes(libelle, positions) {
   return `<script>
 let libelleNote = ${JSON.stringify(libelle).replaceAll("<", "\\u003c")};
+const positionsSuivies = ${JSON.stringify(positions)};
+let indicesPrioritaires = new Set(), centrePrioritaire = -1;
+const enqueteInitiale = enquete, exportMasqueInitial = enVueMasquee;
+let afficherPriorites = true;
+enquete = s => {
+  const etat = enqueteInitiale(s), i = CASE.get(s), n = N[i];
+  return afficherPriorites && ANCESTRE.contexte() === centrePrioritaire && n && !n.m && !n.rs &&
+    indicesPrioritaires.has(i) ? {...etat, pr: true} : etat;
+};
+enVueMasquee = f => {
+  afficherPriorites = false;
+  try { return exportMasqueInitial(f); }
+  finally { afficherPriorites = true; }
+};
 addEventListener("message", e => {
-  if (e.source !== parent || e.origin !== "null" ||
-      e.data?.type !== "ancestorscope-pilote" || typeof e.data.note !== "string") return;
-  libelleNote = e.data.note;
-  const bouton = document.getElementById("note-locale");
-  if (bouton) bouton.textContent = libelleNote;
+  if (e.source !== parent || e.origin !== "null" || e.data?.type !== "ancestorscope-pilote") return;
+  if (typeof e.data.note === "string") {
+    libelleNote = e.data.note;
+    const bouton = document.getElementById("note-locale");
+    if (bouton) bouton.textContent = libelleNote;
+  }
+  if (Array.isArray(e.data.priorites?.indices)) {
+    indicesPrioritaires = new Set(e.data.priorites.indices);
+    centrePrioritaire = e.data.priorites.centre;
+    if (sel) fiche(sel);
+    else draw();
+  }
 });
 apresFiche = (s, carte) => {
   const index = CASE.get(s), n = N[index];
-  if (!n || n.m || n.rs || n.tu) return;
+  const donnees = notesDe(s), sosa = donnees?.positions[0];
+  if (!n || n.m || n.rs || n.tu || positionsSuivies[sosa] !== index) return;
   const bouton = document.createElement("button");
   bouton.id = "note-locale";
   bouton.textContent = libelleNote;
-  bouton.onclick = () => parent.postMessage({type: "ancestorscope-note", index}, "*");
+  bouton.onclick = () => parent.postMessage({type: "ancestorscope-note", index, sosa, nom: nomDe(n)}, "*");
   carte.append(bouton);
 };
 <\/script>`;
 }
-function appliquerLangue() {
-  if (actif) disque.contentWindow.postMessage({type, langue, note}, "*");
+function actualiser() {
+  if (actif) disque.contentWindow.postMessage({type, langue, note, priorites}, "*");
 }
 addEventListener("message", e => {
   if (e.source !== parent || e.origin !== location.origin || e.data?.type !== type) return;
@@ -52,23 +74,29 @@ addEventListener("message", e => {
     generation = m.generation;
     langue = m.langue;
     note = m.note;
+    priorites = m.priorites;
     actif = false;
     // Un nouveau document change aussi de fenêtre, afin d'écarter les anciennes navigations.
     const nouveau = disque.cloneNode(false);
     nouveau.addEventListener("load", () => {
       if (disque !== nouveau || !m.page) return;
       actif = true;
-      appliquerLangue();
+      actualiser();
     }, {once: true});
     // Le choix de langue est celui de la page hôte.
     nouveau.srcdoc = m.page && m.page + "<style>label:has(> #lang){display:none}</style>" +
-      (typeof m.note === "string" ? montageNotes(m.note) : "");
+      (typeof m.note === "string" ? montageNotes(m.note, m.positions ?? {}) : "");
     disque.replaceWith(nouveau);
     disque = nouveau;
-  } else if (m.generation === generation && typeof m.langue === "string") {
-    langue = m.langue;
-    note = m.note;
-    appliquerLangue();
+  } else if (m.generation === generation) {
+    if (typeof m.langue === "string") {
+      langue = m.langue;
+      note = m.note;
+      actualiser();
+    } else if (m.priorites && actif) {
+      priorites = m.priorites;
+      disque.contentWindow.postMessage({type, priorites}, "*");
+    }
   }
 });
 </script>
