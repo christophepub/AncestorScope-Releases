@@ -1,10 +1,12 @@
 """Compagnon de recette V3. Le serveur ne reçoit aucun chemin du navigateur."""
+from dataclasses import replace
 import argparse
 import base64
 import binascii
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+from time import monotonic
 import secrets
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
@@ -12,7 +14,7 @@ from urllib.parse import urlsplit
 from construire import arbre_fictif, construire, greffer, disque
 from arbre import Gedcom
 from dossier import Dossier, MAX_ECHANGE, creer, lire_fichier, restaurer
-from medias import Medias, inventaire, origine
+from medias import Medias, Reference, cle_reference, inventaire, origine, references_par_fiche
 from pont import resoudre
 import production
 
@@ -43,7 +45,8 @@ class Service:
             self.fiches = {id_: {"naissance": p.get("nDATE", ""), "lieu": p.get("nPLAC", "")}
                            for id_, p in zip(identites, exposees.values(), strict=True) if id_}
             cfg = {"prive": True, "importId": source["import"], "empreinte": self.empreinte, "identites": identites,
-                   "declarations": production.declarations_gedcom(ged, carte, self.fiches)}
+                   "declarations": production.declarations_gedcom(ged, carte, self.fiches),
+                   "referencesMedias": references_par_fiche(ged, personnes, carte, montrer=True)}
             self.personnes = personnes
             self.centres = source["centres"]
             self.configuration = cfg
@@ -59,7 +62,9 @@ class Service:
             self.empreinte = registre["sha_export"]
             self.page = construire(travail, local=local, url_media=url_media)
             self.echange = json.loads(lire_fichier(travail / "carnet-fictif.json"))
+        self.ged = ged
         self.refs = inventaire(Gedcom(ged), carte)
+        self.refs_par_cle = {cle_reference(ref): ref for ref in self.refs}
         self.consentements = {}
         self.proposition_gedcom = None
         self.notes_externes = {}
@@ -140,7 +145,9 @@ class Service:
             return {"id": id_}
         if action == "galerie":
             portrait, pieces = self.medias.galerie(personne)
-            return {"portrait": portrait, "pieces": pieces}
+            correspondances = {cle_reference(Reference(**origine)): id_
+                                for id_, piece in pieces.items() for origine in piece["origines"]}
+            return {"portrait": portrait, "pieces": pieces, "references": correspondances}
         if action == "piece":
             portrait, pieces = self.medias.galerie(personne)
             piece = pieces[demande["id"]]
@@ -151,36 +158,51 @@ class Service:
                 raise ValueError("piece_locale_non_conforme")
             type_media = {".jpg": "image/jpeg", ".png": "image/png", ".pdf": "application/pdf"}[Path(nom).suffix]
             return {"mime": type_media, "contenu": base64.b64encode(brut).decode()}
-        if action == "ajouter":
-            from medias import Reference
+        if action in ("ajouter", "lier_media"):
             nom = demande["nom"]
             if not isinstance(nom, str) or not nom or len(nom) > 255 or "/" in nom or "\\" in nom:
                 raise ValueError("nom_invalide")
             donnee = base64.b64decode(demande["contenu"], validate=True)
-            return {"id": self.medias.joindre(Reference(personne, nom, nom, "", "fichier_local", False), donnee)}
+            if action == "lier_media":
+                ref = self.refs_par_cle.get(demande.get("reference"))
+                if ref is None or ref.personne != personne:
+                    raise ValueError("personne_non_rattachee")
+                ref = replace(ref, portee="association:" + ref.portee)
+            else:
+                ref = Reference(personne, nom, nom, "", "fichier_local", False)
+            return {"id": self.medias.joindre(ref, donnee)}
         if action == "portrait":
             self.medias.definir_portrait(personne, demande["id"])
             return {}
         refs = [r for r in self.refs if r.personne == personne]
         if action == "apercu":
-            origines = sorted({o for r in refs if (o := origine(r.fichier, recette=self.recette))})
+            liens = {}
+            for ref in refs:
+                if origine(ref.fichier, recette=self.recette):
+                    liens.setdefault(ref.fichier, ref)
             jeton = secrets.token_urlsafe(24)
-            self.consentements[personne] = (jeton, origines)
+            self.consentements[personne] = (jeton, tuple(liens), monotonic() + 300)
             vue = self.medias.apercu(refs, recette=self.recette)
-            return {**vue, "consentement": jeton, "origines": [
-                {"index": i, "libelle": f"{scheme}://{hote}:{port}"}
-                for i, (scheme, hote, port) in enumerate(origines)]}
+            copies = self.medias.copies_connues()
+            return {**vue, "consentement": jeton, "fichiers": [
+                {"index": i, "titre": ref.titre, "origine": f"{scheme}://{hote}:{port}",
+                 "octets": copies.get(ref.fichier)}
+                for i, ref in enumerate(liens.values())
+                for scheme, hote, port in [origine(ref.fichier, recette=self.recette)]]}
         if action == "telecharger":
-            jeton, origines = self.consentements.pop(personne, (None, []))
-            choix = demande.get("origines")
-            if (jeton is None or demande.get("consentement") != jeton or demande.get("confirme") is not True
-                    or not isinstance(choix, list) or not choix
-                    or any(type(i) is not int or not 0 <= i < len(origines) for i in choix)):
+            jeton, liens, expiration = self.consentements.pop(personne, (None, (), 0))
+            choix = demande.get("fichiers")
+            if (jeton is None or demande.get("consentement") != jeton or monotonic() > expiration
+                    or demande.get("confirme") is not True or not isinstance(choix, list)
+                    or not 0 < len(choix) <= 100
+                    or any(type(i) is not int or not 0 <= i < len(liens) for i in choix)
+                    or len(choix) != len(set(choix))):
                 raise ValueError("confirmation_requise")
-            autorisees = {origines[i] for i in choix}
-            selection = [r for r in refs if origine(r.fichier, recette=self.recette) in autorisees]
+            urls = {liens[i] for i in choix}
+            autorisees = {origine(url, recette=self.recette) for url in urls}
+            selection = [r for r in refs if r.fichier in urls]
             resultats = self.medias.copier_selection(selection, autorisees, confirme=True, recette=self.recette)
-            return {"resultats": list(resultats.values())}
+            return {"resultats": [resultats[liens[i]] for i in choix]}
         raise ValueError("action_inconnue")
 
 

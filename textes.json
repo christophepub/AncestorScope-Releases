@@ -1,5 +1,14 @@
 {
   "fr": {
+    "dossier_v3_changer": "Changer de dossier",
+    "notes_dossier_v3": "Toutes les notes",
+    "chercher_note_dossier": "Rechercher dans les notes",
+    "suite_notes_dossier": "Afficher la suite",
+    "dossier_v3": "Connecter un carnet de recherche existant",
+    "dossier_v3_aide": "Après le GEDCOM, ouvrez le carnet Markdown pour le créer dans ce navigateur.",
+    "centre_dossier_v3": "Centre du carnet",
+    "dossier_v3_brouillon": "Exportez vos modifications avant de changer de carnet.",
+    "dossier_v3_refuse": "Impossible de lire Carnet-lecture.zip dans ce dossier.",
     "accroche": "Ouvrez votre GEDCOM, voyez vos ancêtres sur un seul disque et imprimez-le. Vos fichiers restent sur votre ordinateur.",
     "accueil": "← Accueil · ouvrir un GEDCOM",
     "legende": "Arbre fictif",
@@ -85,6 +94,15 @@
     "brouillon_v3": "Vous avez modifié le carnet. Vérifiez que votre export est enregistré avant de quitter. Continuer ?"
   },
   "en": {
+    "dossier_v3_changer": "Change folder",
+    "notes_dossier_v3": "All notes",
+    "chercher_note_dossier": "Search notes",
+    "suite_notes_dossier": "Show more",
+    "dossier_v3": "Connect an existing research notebook",
+    "dossier_v3_aide": "After loading your GEDCOM, open the Markdown notebook to create it in this browser.",
+    "centre_dossier_v3": "Notebook centre",
+    "dossier_v3_brouillon": "Export your changes before switching notebooks.",
+    "dossier_v3_refuse": "Could not read Carnet-lecture.zip in this folder.",
     "accroche": "Open your GEDCOM file, see your ancestors on a single wheel, and print it. Your files stay on your device.",
     "accueil": "← Home · open a GEDCOM",
     "legende": "Fictional tree",
@@ -170,6 +188,15 @@
     "brouillon_v3": "You changed the notebook. Make sure your export is saved before leaving. Continue?"
   },
   "de": {
+    "dossier_v3_changer": "Ordner wechseln",
+    "notes_dossier_v3": "Alle Notizen",
+    "chercher_note_dossier": "Notizen durchsuchen",
+    "suite_notes_dossier": "Mehr anzeigen",
+    "dossier_v3": "Vorhandenes Forschungsnotizbuch verbinden",
+    "dossier_v3_aide": "Nach dem GEDCOM-Import das Markdown-Notizbuch im Browser öffnen und erstellen.",
+    "centre_dossier_v3": "Zentrum des Notizbuchs",
+    "dossier_v3_brouillon": "Exportieren Sie Ihre Änderungen vor dem Wechsel.",
+    "dossier_v3_refuse": "Carnet-lecture.zip konnte nicht gelesen werden.",
     "accroche": "Öffnen Sie Ihre GEDCOM-Datei, sehen Sie Ihre Vorfahren auf einer einzigen Ahnenscheibe und drucken Sie sie aus. Ihre Dateien bleiben auf Ihrem Gerät.",
     "accueil": "← Startseite · GEDCOM öffnen",
     "legende": "Fiktiver Stammbaum",
@@ -255,6 +282,15 @@
     "brouillon_v3": "Sie haben das Notizbuch geändert. Stellen Sie vor dem Verlassen sicher, dass der Export gespeichert ist. Fortfahren?"
   },
   "es": {
+    "dossier_v3_changer": "Cambiar carpeta",
+    "notes_dossier_v3": "Todas las notas",
+    "chercher_note_dossier": "Buscar notas",
+    "suite_notes_dossier": "Mostrar más",
+    "dossier_v3": "Conectar un cuaderno de investigación existente",
+    "dossier_v3_aide": "Tras cargar el GEDCOM, abre el cuaderno Markdown para crearlo en el navegador.",
+    "centre_dossier_v3": "Centro del cuaderno",
+    "dossier_v3_brouillon": "Exporta los cambios antes de cambiar de cuaderno.",
+    "dossier_v3_refuse": "No se pudo leer Carnet-lecture.zip.",
     "accroche": "Abre tu GEDCOM, ve a tus antepasados en una sola rueda genealógica e imprímela. Tus archivos se quedan en tu dispositivo.",
     "accueil": "← Inicio · abrir un GEDCOM",
     "legende": "Árbol ficticio",
@@ -340,6 +376,15 @@
     "brouillon_v3": "Has modificado el cuaderno. Comprueba que la exportación se ha guardado antes de salir. ¿Continuar?"
   },
   "pt": {
+    "dossier_v3_changer": "Mudar pasta",
+    "notes_dossier_v3": "Todas as notas",
+    "chercher_note_dossier": "Pesquisar notas",
+    "suite_notes_dossier": "Mostrar mais",
+    "dossier_v3": "Ligar um caderno de pesquisa existente",
+    "dossier_v3_aide": "Após carregar o GEDCOM, abra o caderno Markdown para o criar no navegador.",
+    "centre_dossier_v3": "Centro do caderno",
+    "dossier_v3_brouillon": "Exporte as alterações antes de mudar de caderno.",
+    "dossier_v3_refuse": "Não foi possível ler Carnet-lecture.zip.",
     "accroche": "Abra o seu GEDCOM, veja os seus antepassados num único disco genealógico e imprima-o. Os seus ficheiros ficam no seu dispositivo.",
     "accueil": "← Início · abrir um GEDCOM",
     "legende": "Árvore fictícia",

@@ -494,7 +494,7 @@ disposition=function(){
  else{const P=arbre(),d=disposer(P,gmax,ordonner(P,gmax)),cases=[];
   d.anneaux.forEach((l,g)=>{if(g)for(const c of l){const n=c.k===null?null:P.get(c.k),sosas=n?n.sosas.filter(s=>prof(s)<=gmax):[];
    cases.push(c.vue={s:n?sosas[0]:c.s,sosas,i:n?n.i:undefined,g,a:c.a,b:c.b})}});
-  res={groupee:true,cases,liens:d.liens.map(l=>({de:l.de.vue||{s:1,sosas:[1],g:0,a:DEBUT,b:DEBUT+TOUR},vers:l.vers.vue,sosas:l.sosas,commun:l.commun}))}}
+  res={groupee:true,cases,parents:P,liens:d.liens.map(l=>({de:l.de.vue||{s:1,sosas:[1],g:0,a:DEBUT,b:DEBUT+TOUR},vers:l.vers.vue,sosas:l.sosas,commun:l.commun}))}}
  return memoire[cle]=res};
 // Position visée par un point de l'anneau g : dans une case partagée, le chemin de l'enfant situé sous le point.
 sosaPoint=(g,angle)=>{const d=disposition(),a=DEBUT+angle,dans=(u,v)=>((a-u)%TOUR+TOUR)%TOUR<=v-u;
@@ -644,7 +644,16 @@ draw=function(){etoiles();const r=devicePixelRatio||1;x.setTransform(r,0,0,r,0,0
  monde();const bord=R[gmax];
  for(let d=0;d<360;d+=3){const a=d*Math.PI/180,u=bord+18/z,q=(d%15?5:11)/z;x.beginPath();x.moveTo(u*Math.cos(a),u*Math.sin(a));x.lineTo((u+q)*Math.cos(a),(u+q)*Math.sin(a));trait(CYAN,1,.45)}
  for(const [a,b] of [[.08,1.49],[1.65,3.06],[3.22,4.63],[4.79,6.2]]){x.beginPath();courbe(bord+40/z,a,b);trait(CYAN,2,.55)}
- const D=disposition();
+ const D=disposition(),idSelection=CASE.get(sel),ascendance=new Set(),descendance=new Set();
+ // Les parents d'une case regroupée peuvent être placés sur une autre occurrence, moins profonde.
+ // Remonter leurs identités, puis garder le seul chemin descendant du Sosa demandé.
+ if(D.groupee&&idSelection!==undefined){
+  const pile=[idSelection];
+  while(pile.length){const id=pile.pop();if(ascendance.has(id))continue;ascendance.add(id);
+   for(const parent of D.parents.get(id)?.par??[])if(parent!==null)pile.push(parent)}
+  for(let s=sel>>1;s;s>>=1)if(CASE.has(s))descendance.add(CASE.get(s));
+ }
+ const cible=sel>1?D.cases.find(k=>D.groupee?k.i===idSelection:k.s===sel):null;
  // Parents à rechercher : le contour d'une case nommée, à l'opacité d'une case écartée par un filtre. Tracées par
  // petits lots : les bords communs ne se cumulent pas et les grandes profondeurs restent fluides.
  const surligne=k=>FILTRE.has("vide")&&retenu(k.s,undefined);
@@ -657,33 +666,34 @@ draw=function(){etoiles();const r=devicePixelRatio||1;x.setTransform(r,0,0,r,0,0
  for(const k of D.cases){const vide=k.i===undefined&&!atteste(k.s);if(vide&&(ferme(k.s)||!surligne(k)))continue;
   monde();let{s,sosas,i,g,a,b}=k,r0=R[g-1],r1=R[g];const prouve=i===undefined&&atteste(s);
   secteur(r0,r1,a,b);
-  const retenus=sosas.length?sosas.filter(q=>retenu(q,i)):retenu(s,i)?[s]:[],choisi=sosas.some(lie)||(!sosas.length&&lie(s));
-  att=!actif()||retenus.length?1:.13;x.globalAlpha=att;
+  const retenus=sosas.length?sosas.filter(q=>retenu(q,i)):retenu(s,i)?[s]:[],contexte=D.groupee?(ascendance.has(i)||descendance.has(i)):(sosas.some(lie)||(!sosas.length&&lie(s)));
+  att=k===cible||!actif()||retenus.length?1:contexte?.28:.13;x.globalAlpha=att;
   if(vide){x.fillStyle="#4a68b066";x.fill();trait("#8fb0f0",.9,1);continue}
   const suivi=sosas.some(q=>lignes.has(q)),marque=cle=>retenus.some(q=>enquete(q)[cle]);
-  x.fillStyle=choisi?"#a9bdce":actif()&&retenus.length?(FILTRE.has("dk")&&marque("dk")?RS:FILTRE.has("pr")&&marque("pr")?OR:CYAN)+"55":suivi?"#3a2466":"#0a2a4a66";x.fill();
+  x.fillStyle=actif()&&retenus.length?(FILTRE.has("dk")&&marque("dk")?RS:FILTRE.has("pr")&&marque("pr")?OR:CYAN)+"55":suivi?"#3a2466":contexte?"#254762":"#0a2a4a66";x.fill();
   {trait(suivi?VIOLET:CYAN,2.6,suivi?.35:.12);trait(suivi?VIOLET:TRAIT,suivi?2:.8,suivi?1:.75)}
+  if(contexte&&k!==cible&&(suivi||actif()))trait("#79adbf",1.35,.85);
   if(RECHERCHE.mots.length&&retenus.length)trait("#a9bdce",2.5,1);
   // à la jonction, les flèches prennent le côté des enfants : le nom et les dates se centrent dans le reste
   const entrees=arrivees.get(k),base=bus?.bases.has(k)?r0+(r1-r0)*bus.bases.get(k):entrees?r0+(r1-r0)*BANDE:r0;
   if(entrees)for(const l of entrees)if(l.commun&&!l.bus){const violet=l.sosas.some(q=>lignes.has(q));
    if(violet){x.beginPath();courbe(r0+2/z,l.commun[0]+.006,l.commun[1]-.006);trait(VIOLET,4,1)}
-   fleche((l.commun[0]+l.commun[1])/2,base,r0,violet?VIOLET:choisi?"#04102a":"#a9bdce",violet?1.8:1)}
+   fleche((l.commun[0]+l.commun[1])/2,base,r0,violet?VIOLET:"#a9bdce",violet?1.8:1)}
   const zone=bus?.textes.get(k);if(zone){a=zone.a??a;b=zone.b??b;r1=zone.haut}
-  const n=prouve?{n:t("attested_unknown")}:N[i],m=(a+b)/2,bas=zone?.bas??base,rm=(bas+r1)/2,arc=rm*(b-a),ep=r1-bas,encre=choisi?"#04102a":"#a9bdce",dates=choisi?"#04102a":CYAN;
+  const n=prouve?{n:t("attested_unknown")}:N[i],m=(a+b)/2,bas=zone?.bas??base,rm=(bas+r1)/2,arc=rm*(b-a),ep=r1-bas;
   x.textAlign="center";x.textBaseline="middle";
   if(g<=4){const tp=Math.min(17,ep*z*(zone?zone.bas?.36:.27:.22));if(tp<3.2)continue;ecran();x.font="500 "+tp+"px "+F;
    const place=rm*z*Math.min(b-a,TOUR*.9)*.9,complet=nomDe(n),mots=complet.split(" "),sens=Math.sin(m)>1e-9?-1:1;let nom=complet;
    if(x.measureText(nom).width>place&&mots.length>2)nom=mots[0]+" "+mots[mots.length-1];
    if(x.measureText(nom).width>place&&mots.length>1)nom=mots[0][0]+". "+mots[mots.length-1];
-   x.fillStyle=encre;const haut=n.y?sens*tp*.65:0;arcTexte(coupe(nom,place),rm*z+haut,m);
-   if(n.y){x.fillStyle=dates;arcTexte(n.y,rm*z+haut-sens*tp*1.3,m)}continue}
+   x.fillStyle="#a9bdce";const haut=n.y?sens*tp*.65:0;arcTexte(coupe(nom,place),rm*z+haut,m);
+   if(n.y){x.fillStyle=CYAN;arcTexte(n.y,rm*z+haut-sens*tp*1.3,m)}continue}
   const travers=arc>ep,long=(travers?Math.min(arc,2*rm*Math.sin(Math.min(b-a,1.6)/2)):ep)*.92,haut=travers?ep:arc,taille=Math.min(12,haut*.62),taillePx=taille*z;
   if(taillePx<3)continue;
   x.save();x.rotate(m);x.translate(rm,0);if(travers)x.rotate(Math.sin(m)>0?-Math.PI/2:Math.PI/2);else if(Math.cos(m)<0)x.rotate(Math.PI);x.scale(1/z,1/z);
-  x.font="500 "+taillePx+"px "+F;x.fillStyle=encre;const deux=haut>taille*2.3&&n.y;
+  x.font="500 "+taillePx+"px "+F;x.fillStyle="#a9bdce";const deux=haut>taille*2.3&&n.y;
   x.fillText(texte(nomDe(n),long*z),0,deux?-taillePx*.6:0);
-  if(deux){x.fillStyle=dates;x.fillText(n.y,0,taillePx*.7)}x.restore()}
+  if(deux){x.fillStyle=CYAN;x.fillText(n.y,0,taillePx*.7)}x.restore()}
  att=1;x.globalAlpha=1;
  listes();vue();
  {const c=document.getElementById("nb");if(c){const l=actif()?[...CASE].filter(([s,i])=>prof(s)<=gmax&&retenu(s,i)):[],e=SEL.ev.size||LIEU.an?l.filter(([s,i])=>!N[i].v&&annees(N[i]).includes(0)).length:0;
@@ -700,6 +710,10 @@ draw=function(){etoiles();const r=devicePixelRatio||1;x.setTransform(r,0,0,r,0,0
   for(const [oui,c,cle] of [[e.pr,OR,"pr"],[e.dk,RS,"dk"]]){if(!oui||!FILTRE.has(cle))continue;/* les marques attendent leur filtre */const d=l*(.6+1.3*j++)/z,da=d/((r0+r1)/2);secteur(r0+d,r1-d,a+da,b-da);trait(c,l*3,.22);trait(c,l,1)}}
  if(D.groupee){badges(D,monde,ecran);chemin_choisi(D,monde,ecran)}
  else for(let q=0;q<4;q++){monde();const a=q*Math.PI/2;for(let g=2;g<=gmax;g++){if(dansVide(g,a))continue;x.beginPath();x.moveTo(R[g-1]*Math.cos(a),R[g-1]*Math.sin(a));x.lineTo(R[g]*Math.cos(a),R[g]*Math.sin(a));trait("#02040c",3,1)}}
+ // Le contour de sélection est intérieur, à l’échelle de l’écran et réservé à une seule case.
+ if(cible){const{g,a,b}=cible,r0=R[g-1],r1=R[g],rm=(r0+r1)/2,
+  l=Math.min(3.6,Math.min(r1-r0,(b-a)*rm)*z*.24),d=l/z,da=d/rm;
+  monde();secteur(r0+d,r1-d,a+da,b-da);trait("#c0f5ff",l,1)}
  // Tous les repères d'une vue partagent un même rayon. On choisit celui qui montre le plus
  // de générations dans la partie libre de la fenêtre, sans utiliser les secteurs fermés.
  ecran();x.textAlign="center";x.textBaseline="middle";
@@ -744,9 +758,10 @@ draw=function(){etoiles();const r=devicePixelRatio||1;x.setTransform(r,0,0,r,0,0
    x.globalAlpha=1;x.fillStyle="#a9bdce";x.fillText(txt,cx,cy+.5);
   }
  }
- monde();x.beginPath();courbe(R[0],0,2*Math.PI);x.fillStyle="#04102a";x.fill();
+ monde();x.beginPath();courbe(R[0],0,2*Math.PI);x.fillStyle=sel?"#254762":"#04102a";x.fill();
  if(actifFiltres()){const i=CASE.get(1);if(!retenuFiltres(1,i))att=.13;else{x.fillStyle=(FILTRE.has("dk")&&enquete(1).dk?RS:FILTRE.has("pr")&&enquete(1).pr?OR:CYAN)+"55";x.fill()}}
  x.globalAlpha=att;if(lignes.has(1)){x.fillStyle="#3a2466";x.fill();trait(VIOLET,6,.35);trait(VIOLET,2,1)}else{trait(CYAN,5,.2);trait(TRAIT,1.5,1)}
+ if(sel===1){att=1;x.beginPath();courbe(R[0]-3.6/z,0,TOUR);trait("#c0f5ff",3.6,1)}
  ecran();const moi=nomDe(N[CASE.get(1)]).split(" "),tc=Math.min(18,R[0]*z*.34);if(tc>3){x.font="600 "+tc+"px "+F;x.fillStyle="#b7cad7";x.textAlign="center";x.textBaseline="middle";moi.forEach((w,j)=>x.fillText(w,0,(j-(moi.length-1)/2)*tc*1.25))}att=1;x.globalAlpha=1
 };
 // Ce que l'export reprend de l'écran : filtres appliqués, en clair et sous forme de règles.
@@ -756,9 +771,10 @@ vueExport=masquer=>{const f=[];
  for(const k of ["bp","dp","ev"])if(SEL[k].size){const l=OPTIONS[k].filter(([v])=>SEL[k].has(v)&&(k==="ev"||public_(k,v))).map(o=>k==="ev"?o[1]:o[0]); // sans les effectifs, qui comptent aussi les vivants
   if(l.length<SEL[k].size)l.push(t("x_hidden_place"));f.push(t(TITRES[k])+" "+l.join(", "))}
  if(LIEU.de||LIEU.a)f.push([t("born_between"),LIEU.de||"…","–",LIEU.a||"…"].join(" "));if(LIEU.an)f.push(t("alive_in")+" "+LIEU.an);
+ const filtresSansStatuts=f.slice();
  for(const e of document.querySelectorAll('#leg input:checked:not([data-f="implexes"])'))f.push(e.parentElement.textContent.trim());
  // La recherche dans le disque est un repère d’écran : l’export ne reprend que les filtres.
- return{atteste,ferme,hors,routes,sousBus,arrivant,jonctions,familles,ecarte,BANDE,lignes:lignesImplexe(),retenu:retenuFiltres,actif:actifFiltres(),vide:FILTRE.has("vide"),orange:FILTRE.has("pr"),rose:FILTRE.has("dk"),filtres:f}};
+ return{atteste,ferme,hors,routes,sousBus,arrivant,jonctions,familles,ecarte,BANDE,lignes:lignesImplexe(),retenu:retenuFiltres,actif:actifFiltres(),vide:FILTRE.has("vide"),orange:FILTRE.has("pr"),rose:FILTRE.has("dk"),inconnu:FILTRE.has("clos"),implexes:IMPLEXES,filtresSansStatuts,filtres:f}};
 $("leg").innerHTML=[["pr",OR,"legend_priority"],["dk",RS,"legend_check"],["vide","#5b78b8","legend_empty"],["clos",CYAN,"legend_unknown"],["implexes",VIOLET,"legend_implex"]].map(([k,c,l])=>`<label class="filtre"${k==="implexes"?' id="bloc-implexes" hidden':""}><input type="checkbox" data-f="${k}" style="--c:${c}"><span data-i18n="${l}"></span></label>`).join("");
 // « Implexes » met des chemins en évidence : il n'écarte personne et ne touche à aucun statut.
 $("leg").onchange=e=>{const k=e.target.dataset.f;if(k==="implexes"){IMPLEXES=e.target.checked;return draw()}e.target.checked?FILTRE.add(k):FILTRE.delete(k);draw()};

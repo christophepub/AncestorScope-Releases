@@ -140,3 +140,33 @@ body:has(#vue.visible) main { width: 100%; }
 #etat.discret{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #accueil{display:none}body:has(#vue.visible) #accueil{display:block;margin:4px 8px;min-height:40px}body:has(#vue.visible) #vue.visible{height:calc(100vh - 48px);height:calc(100dvh - 48px)}
 .actions button{flex:1 1 15rem;max-width:20rem;min-height:3rem}
+
+#index-dossier-v3 { max-width:min(48rem, calc(100% - 2rem)); }
+#texte-note-dossier-v3 { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; }
+#liste-notes-dossier-v3 { max-height:26vh; overflow:auto; padding-left:1.25rem; }
+
+.connexion-carnet { display: grid; gap: .35rem; justify-items: start; }
+.connexion-carnet:has(#dossier-v3[hidden]), .disque-actif #aide-connexion-carnet { display: none; }
+@media (max-width: 36rem) {
+  header:has(#dossier-v3:not([hidden])) { display: grid; grid-template-columns: 1fr auto; gap: .45rem; }
+  .connexion-carnet { grid-column: 1 / -1; grid-row: 2; }
+  #dossier-v3 { max-width: 100%; }
+}
+
+#medias-web { max-width: min(42rem, calc(100% - 2rem)); max-height: 85vh; overflow: auto; }
+#medias-web li { margin-block: .45rem; overflow-wrap: anywhere; }
+#medias-web button { margin: .2rem; }
+#medias-web .medias-apercu img { display: block; max-width: 100%; max-height: 60vh; object-fit: contain; }
+
+@media (max-width: 36rem) {
+  body:not(.disque-actif):not(.choisir-centre) .actions {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem;
+  }
+  body:not(.disque-actif):not(.choisir-centre) .actions button {
+    min-height: 2.75rem; max-width: none; padding-inline: .4rem;
+  }
+  body:not(.disque-actif):not(.choisir-centre) #ouvrir-fichier { grid-column: 1 / -1; }
+  body:not(.disque-actif):not(.choisir-centre) .accueil > p { margin-bottom: .7rem; }
+  body:not(.disque-actif):not(.choisir-centre) .connexion-carnet small { line-height: 1.2; }
+  .vitrine li { line-height: 1.3; }
+}

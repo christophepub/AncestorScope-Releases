@@ -1,5 +1,5 @@
 """Inventaire et copie volontaire de médias dans un carnet de recette local."""
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
 from http.client import HTTPException, HTTPSConnection
 from ipaddress import ip_address
@@ -14,6 +14,9 @@ import socket
 from time import monotonic
 import tempfile
 from uuid import UUID
+
+import disque
+from arbre import Gedcom, Refus
 
 from carnet import verrou
 from preuves import Lecteur, TAILLE_PIECE, est_renvoi
@@ -57,6 +60,50 @@ def inventaire(doc, identites):
                     resultat.append(Reference(personne, media["file"], media["title"], objet, parent, portrait))
     return list(dict.fromkeys(resultat))
 
+
+def cle_reference(ref):
+    ref = replace(ref, portee=ref.portee.removeprefix("association:"))
+    return sha256(json.dumps(asdict(ref), sort_keys=True).encode()).hexdigest()
+
+
+def presentation(ref):
+    """Décrit une référence sans accéder au fichier ni au réseau."""
+    fichier = ref.fichier
+    distant = bool(origine(fichier))
+    nom = fichier.replace("\\", "/").split("/")[-1] if not distant else ""
+    # Les chemins locaux ne quittent pas le lecteur et ne deviennent jamais des liens.
+    suffixe = Path(urlsplit(fichier).path if distant else nom).suffix.lower()
+    return {"cle": cle_reference(ref), "titre": ref.titre or nom, "format": {".jpg": "JPEG", ".jpeg": "JPEG",
+            ".png": "PNG", ".pdf": "PDF"}.get(suffixe, ""), "portee": ref.portee,
+            "portrait": ref.portrait_declare, "url": fichier if distant else None,
+            "etat": "distant" if distant else "local" if fichier and
+                    (not re.match(r"^[a-z][a-z0-9+.-]*:", fichier, re.I) or re.match(r"^[a-z]:[/\\]", fichier, re.I))
+                    else "indisponible"}
+
+
+def references_par_fiche(brut, personnes, identites, *, montrer):
+    """Les rangs correspondent aux fiches du disque, les personnes masquées sont exclues."""
+    return {
+        rang: [presentation(ref) for ref in refs]
+        for rang, refs in references_indexees(brut, personnes, identites, montrer=montrer).items()
+    }
+
+
+def references_indexees(brut, personnes, identites, *, montrer):
+    affichees, caches = disque.exposes(personnes, montrer)
+    valides = {xref: identites[xref] for xref, p in affichees.items()
+               if xref in identites and (montrer or xref not in caches)
+               and not (p.get("reserve") or p.get("tus"))}
+    rangs = {valide: i for i, xref in enumerate(affichees) if (valide := valides.get(xref))}
+    resultat = {}
+    try:
+        doc = Gedcom(brut)
+    except Refus:
+        # Le visualiseur de base accepte certains exports incomplets : garder son parcours.
+        return resultat
+    for ref in inventaire(doc, valides):
+        resultat.setdefault(rangs[ref.personne], []).append(ref)
+    return resultat
 
 def identite(valeur):
     if str(UUID(valeur)) != valeur:
@@ -273,11 +320,14 @@ class Medias:
             for k, r in etat["pieces"].items() if any(o["personne"] == personne for o in r["origines"])
         }
 
+    def copies_connues(self):
+        etat = self.lire()
+        return {o["fichier"]: p["octets"] for p in etat["pieces"].values() for o in p["origines"]
+                    if not o["portee"].startswith("association:") and p["fichier"] and (self.dossier / p["fichier"]).is_file() and not (self.dossier / p["fichier"]).is_symlink()}
+
     def apercu(self, references, *, recette=False):
         urls = {r.fichier for r in references if origine(r.fichier, recette=recette)}
-        etat = self.lire()
-        trouvees = {o["fichier"]: p["octets"] for p in etat["pieces"].values() for o in p["origines"]
-                    if p["fichier"] and (self.dossier / p["fichier"]).is_file() and not (self.dossier / p["fichier"]).is_symlink()}
+        trouvees = self.copies_connues()
         return {"urls_distinctes": len(urls), "sans_url_eligible": sum(not origine(r.fichier, recette=recette) for r in references),
                 "taille_connue_octets": sum(trouvees[u] for u in urls & trouvees.keys()),
                 "tailles_inconnues": len(urls - trouvees.keys())}
@@ -291,7 +341,8 @@ class Medias:
         if len(lots) > 100:
             raise ValueError("lot_trop_grand")
         etat = self.lire()
-        deja = {o["fichier"]: p["fichier"] for p in etat["pieces"].values() for o in p["origines"]}
+        deja = {o["fichier"]: p["fichier"] for p in etat["pieces"].values() for o in p["origines"]
+                 if not o["portee"].startswith("association:")}
         resultats = {}
         limite = monotonic() + 35
         for url, origines in lots.items():

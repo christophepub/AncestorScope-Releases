@@ -23,7 +23,11 @@ function envoyerNote(e) {
 addEventListener("message", envoyerNote);
 addEventListener("message", e => {
   if (!actif || e.source !== disque.contentWindow || e.origin !== "null" ||
-      e.data?.type !== "ancestorscope-v3-demande") return;
+      !["ancestorscope-v3-demande", "ancestorscope-medias"].includes(e.data?.type)) return;
+  if (e.data.type === "ancestorscope-medias") {
+    parent.postMessage({type: e.data.type, generation, rang: e.data.rang}, origineParent);
+    return;
+  }
   parent.postMessage({type: e.data.type, generation, id: e.data.id, requete: e.data.requete}, origineParent);
 });
 function montageNotes(libelle, positions) {
@@ -57,7 +61,9 @@ addEventListener("message", e => {
     else draw();
   }
 });
+const avantNoteLocale = apresFiche;
 apresFiche = (s, carte) => {
+  avantNoteLocale(s, carte);
   const index = CASE.get(s), n = N[index];
   const donnees = notesDe(s), sosa = donnees?.positions[0];
   if (!n || n.m || n.rs || n.tu || positionsSuivies[sosa] !== index) return;

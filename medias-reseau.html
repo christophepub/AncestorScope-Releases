@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; connect-src https:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Media</title>
+<script>
+"use strict";
+const limite = 20_000_000;
+const politiques = ["local-network", "local-network-access", "loopback-network"];
+
+addEventListener("message", async e => {
+  if (e.source !== parent || e.data?.type !== "ancestorscope-media-fetch") return;
+  const repondre = (objet, transfert = []) => parent.postMessage(objet, e.origin, transfert);
+  try {
+    const politique = document.permissionsPolicy ?? document.featurePolicy;
+    const url = new URL(e.data.url);
+    if (!politique || politiques.some(nom => !politique.features().includes(nom) || politique.allowsFeature(nom)) ||
+        !("targetAddressSpace" in Request.prototype)) throw new Error("navigateur");
+    if (url.protocol !== "https:" || url.username || url.password || url.port ||
+        !/^(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(url.hostname) ||
+        /\.(?:local|localhost|internal|home|lan|arpa)$/i.test(url.hostname) ||
+        [new URL(e.origin).hostname, "ancestorscope.com", "www.ancestorscope.com", "christophepub.github.io"].includes(url.hostname)) {
+      throw new Error("adresse");
+    }
+    const requete = new Request(url, {credentials: "omit", mode: "cors", cache: "no-store", redirect: "error",
+      referrerPolicy: "no-referrer", targetAddressSpace: "public", signal: AbortSignal.timeout(12000)});
+    if (requete.targetAddressSpace !== "public") throw new Error("navigateur");
+    const r = await fetch(requete);
+    if ([401, 403].includes(r.status)) throw new Error("protege");
+    if (!r.ok || !r.body) throw new Error("indisponible");
+    const mime = r.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+    if (mime === "text/html" || mime === "application/xhtml+xml") throw new Error("html");
+    if (!["image/jpeg", "image/png", "application/pdf"].includes(mime)) throw new Error("format");
+    const taille = r.headers.get("Content-Length");
+    if (taille !== null && (!/^\d+$/.test(taille) || Number(taille) > limite)) throw new Error("taille");
+    const flux = r.body.getReader();
+    const blocs = [];
+    let total = 0;
+    try {
+      while (true) {
+        const {value, done} = await flux.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > limite) throw new Error("taille");
+        blocs.push(value);
+      }
+    } finally {
+      await flux.cancel().catch(() => {});
+    }
+    if (!total) throw new Error("vide");
+    const fichier = await new Blob(blocs, {type: mime}).arrayBuffer();
+    repondre({mime, fichier}, [fichier]);
+  } catch (erreur) {
+    const code = ["navigateur", "adresse", "protege", "indisponible", "format", "taille", "html", "vide"].includes(erreur.message)
+      ? erreur.message : "cors";
+    repondre({code});
+  }
+});
+</script>

@@ -2,7 +2,7 @@
 <html lang="fr" data-racine="../">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src blob:; connect-src 'self'; frame-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src blob:; connect-src 'self'; frame-src 'self'; style-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="https://ancestorscope.com/fr/">
@@ -22,12 +22,16 @@
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="AncestorScope — Interactive ancestor wheel with a fictional family tree">
-<link rel="stylesheet" href="../app.css?v=maquette-2">
+<link rel="stylesheet" href="../app.css?v=medias-web-3">
 <link rel="icon" type="image/png" sizes="128x128" href="../logo.png">
 </head>
 <body>
 <header>
   <span class="marque"><img src="../logo.png" alt="" width="32" height="32">AncestorScope</span>
+  <div class="connexion-carnet">
+    <button id="dossier-v3" data-t="dossier_v3" aria-describedby="aide-connexion-carnet" hidden disabled>Connecter un carnet de recherche existant</button>
+    <small id="aide-connexion-carnet" data-t="dossier_v3_aide">Après le GEDCOM, ouvrez le carnet Markdown pour le créer dans ce navigateur.</small>
+  </div>
   <select id="langue" aria-label="Langue / Language" disabled></select>
 </header>
 <main>
@@ -39,6 +43,8 @@
     <input id="fichier" type="file" accept=".ged,.gedcom" hidden disabled>
     <button id="restaurer-v3" data-t="restaurer_v3" disabled>Rouvrir un carnet Markdown</button>
     <input id="archive-v3" type="file" accept=".json,.zip,application/json,application/zip" hidden>
+    <button id="dossier-v3-changer" data-t="dossier_v3_changer" hidden disabled>Changer de dossier</button>
+    <button id="notes-dossier-v3" data-t="notes_dossier_v3" hidden disabled>Toutes les notes</button>
     <button id="demo" data-t="demo" disabled>Essayer avec un arbre fictif</button>
   </div>
   <div id="memoire-locale" hidden>
@@ -50,6 +56,7 @@
   <label class="masquage"><input id="masquer" type="checkbox"> <span data-t="masquer">Masquer les personnes vivantes</span></label>
   <figure class="apercu"><img src="../apercu.jpg" alt="" width="1000" height="1000"><figcaption data-t="legende">Arbre fictif</figcaption></figure>
 </section>
+<label id="centre-carnet-local" hidden><span data-t="centre_dossier_v3">Centre du carnet</span> <select id="selection-carnet-local"></select></label>
 <p id="etat" role="status">Chargement…</p>
 <noscript>Activez JavaScript dans votre navigateur pour ouvrir le disque. / Enable JavaScript to open the wheel.</noscript>
 <section id="centre" hidden>
@@ -64,7 +71,17 @@
   <button id="activer-v3" data-t="activer_v3" hidden>Ouvrir le carnet Markdown</button>
 </div>
 <button id="accueil" data-t="accueil">← Accueil · ouvrir un GEDCOM</button>
-<iframe id="vue" src="../vue.html?v=v2-suivi-1" sandbox="allow-scripts allow-downloads allow-modals" title="Disque / Disc"></iframe>
+<iframe id="vue" src="../vue.html?v=medias-web-2" sandbox="allow-scripts allow-downloads allow-modals allow-popups" title="Disque / Disc"></iframe>
+<dialog id="index-dossier-v3" aria-labelledby="titre-index-dossier-v3">
+  <h2 id="titre-index-dossier-v3" data-t="notes_dossier_v3">Toutes les notes</h2>
+  <button id="fermer-index-dossier-v3" data-t="fermer_note">Fermer</button>
+  <label><span data-t="chercher_note_dossier">Rechercher dans les notes</span> <input id="chercher-note-dossier-v3" type="search"></label>
+  <output id="compte-notes-dossier-v3"></output>
+  <ul id="liste-notes-dossier-v3"></ul>
+  <button id="suite-notes-dossier-v3" data-t="suite_notes_dossier" hidden>Afficher la suite</button>
+  <h3 id="titre-note-dossier-v3"></h3>
+  <pre id="texte-note-dossier-v3"></pre>
+</dialog>
 <dialog id="dialog-note" aria-labelledby="titre-note">
   <h2 id="titre-note"></h2>
   <p id="identite-note"></p>
@@ -109,6 +126,6 @@
 </section>
 </main>
 <section id="carnet-impression" hidden></section>
-<script src="../app.js?v=maquette-2" type="module"></script>
+<script src="../app.js?v=medias-web-4" type="module"></script>
 </body>
 </html>

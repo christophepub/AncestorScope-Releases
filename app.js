@@ -1,3 +1,5 @@
+import { interfaceMedias } from "./medias-web.js?v=medias-web-4";
+
 // Interface Web. Le stockage facultatif reste dans le profil du navigateur.
 const $ = id => document.getElementById(id);
 // Les pages par langue (/en/, /de/…) chargent les fichiers depuis la racine et gardent leur langue.
@@ -7,6 +9,8 @@ const languePage = racine === "./" ? null : document.documentElement.lang;
 const attente = new Map();
 let textes, ouvrier, centre = null, page = null, etat = ["demarrage"], suivant = 0, exemple;
 let v3 = false, pageV3 = false, brouillonV3 = false;
+let dossierLecture = null, titresDossier = null, indexDossier = null, limiteDossier = 40;
+let dossierMediaActif = null, mediasDisque = {}, contexteMedias = null;
 let calcul = 0, saisie = 0;  // seules les réponses au dernier disque et à la dernière recherche comptent
 
 const t = (cle, valeurs = {}) => textes[$("langue").value][cle].replace(/\{(\w+)\}/g, (_, k) => valeurs[k]);
@@ -369,13 +373,27 @@ function demander(action, donnees = {}) {
   return new Promise(ok => attente.set(id, ok));
 }
 
-const occuper = oui => ["fichier", "ouvrir-fichier", "demo", "masquer", "langue", "recherche", "restaurer-v3", "activer-v3"].forEach(i => $(i).disabled = oui);
+const occuper = oui => ["fichier", "ouvrir-fichier", "demo", "masquer", "langue", "recherche", "restaurer-v3", "activer-v3", "dossier-v3", "dossier-v3-changer", "notes-dossier-v3", "selection-carnet-local"].forEach(i => $(i).disabled = oui);
 
 function viderRecherche() {
   saisie++;
   $("recherche").value = "";
   $("resultats").replaceChildren();
 }
+
+const mediaWeb = interfaceMedias(base, () => $("langue").value);
+addEventListener("message", e => {
+  const m = e.data;
+  if (e.source !== $("vue").contentWindow || e.origin !== "null" ||
+      m?.type !== "ancestorscope-medias" || m.generation !== calcul ||
+      !page || !Number.isSafeInteger(m.rang) || m.rang < 0) return;
+  const personne = contexteMedias?.identites[m.rang];
+  const registre = personne && !$("masquer").checked && dossierMediaActif
+    ? {dossier: dossierMediaActif, personne, gedcom: contexteMedias.gedcom}
+    : null;
+  const refs = mediasDisque[m.rang] ?? [];
+  if (refs.length || registre) mediaWeb.ouvrir(refs, registre);
+});
 
 function versDisque(message) {
   // Le cadre sandboxé a une origine opaque. La cible est uniquement sa fenêtre.
@@ -384,6 +402,9 @@ function versDisque(message) {
 
 // Dès qu'un autre disque est demandé, l'ancien n'est plus ni visible ni enregistrable.
 function invalider() {
+  mediaWeb.fermer();
+  mediasDisque = {};
+  contexteMedias = null;
   viderImpression();
   lectureNote++;
   if (dialogNote.open) dialogNote.close();
@@ -409,7 +430,11 @@ function effacer() {
 function quitterArbre() {
   occuper(true);
   fichierActuel = null;
+  dossierMediaActif = null;
   v3 = false;
+  $("centre-carnet-local").hidden = true;
+  $("notes-dossier-v3").hidden = true;
+  titresDossier = indexDossier = null;
   brouillonV3 = false;
   effacer();
   $("centre").hidden = true;
@@ -457,11 +482,15 @@ async function dessiner() {
     }
   }
   page = r.page;
+  mediasDisque = r.medias ?? {};
+  contexteMedias = r.mediasLecture ?? null;
   $("vue").classList.add("visible");
   document.body.classList.add("disque-actif");
   const indexes = suivi ? Object.fromEntries(Object.entries(suivi.personnes).map(([i, cle]) => [cle, Number(i)])) : {};
   const positions = suivi ? Object.fromEntries(Object.entries(suivi.positions).map(([s, cle]) => [s, indexes[cle]])) : {};
   pageV3 = typeof r.pageV3 === "string";
+  $("centre-carnet-local").hidden = !pageV3 || !titresDossier || $("selection-carnet-local").options.length < 2;
+  $("notes-dossier-v3").hidden = !pageV3 || !titresDossier || !Object.keys(titresDossier).length;
   $("activer-v3").hidden = pageV3 || $("masquer").checked;
   versDisque({page: r.pageV3 ?? page, langue: $("langue").value, positions,
     note: suivi ? t("note_titre") : null, priorites: suivi ? prioritesDisque() : null});
@@ -487,30 +516,119 @@ $("activer-v3").onclick = async () => {
 };
 
 $("restaurer-v3").onclick = () => $("archive-v3").click();
-$("archive-v3").onchange = async () => {
+$("archive-v3").onchange = () => {
   const fichier = $("archive-v3").files[0];
   $("archive-v3").value = "";
   if (!fichier || (brouillonV3 && !window.confirm(t("brouillon_v3")))) return;
+  restaurerArchiveV3(fichier);
+};
+
+async function restaurerArchiveV3(fichier, lecture = false, dossier = null) {
   if (fichier.size > 72 * 1024 ** 2) { dire("carnet_v3_refus"); return; }
   occuper(true);
   const demande = calcul;
   try {
     const octets = new Uint8Array(await fichier.arrayBuffer());
     if (demande !== calcul) return;
-    const r = await demander("restaurerV3", {octets});
+    const r = await demander("restaurerV3", {octets, lecture});
     if (demande !== calcul) return;
     if (r.erreur) { dire("carnet_v3_refus"); return; }
-    centre = r.centre;
+    const centrePrecedent = lecture && titresDossier ? centre : null;
+    centre = (r.centres ?? []).some(c => c.id === centrePrecedent) ? centrePrecedent : r.centre;
+    const choix = $("selection-carnet-local");
+    choix.replaceChildren(...(r.centres ?? []).map(c => new Option(c.nom, c.id)));
+    choix.value = centre;
+    titresDossier = lecture ? r.titres : null;
+    dossierMediaActif = lecture ? dossier : null;
+    indexDossier = null;
     v3 = true;
     brouillonV3 = false;
     fichierFictif = false;
     fichierActuel = null;
     $("centre").hidden = false;
-    dessiner();
+    await dessiner();
+    return true;
+  } catch {
+    if (demande === calcul) dire("carnet_v3_refus");
+    return false;
   } finally {
     if (demande === calcul) occuper(false);
   }
+}
+
+$("selection-carnet-local").onchange = e => {
+  centre = e.target.value;
+  dessiner();
 };
+
+async function ouvrirDossierV3(choisir) {
+  if (brouillonV3) { dire("dossier_v3_brouillon"); return; }
+  try {
+    const selection = choisir
+      ? window.showDirectoryPicker({mode: "read"})
+      : dossierLecture.requestPermission({mode: "read"});
+    occuper(true);
+    const reponse = await selection;
+    if (!choisir && reponse !== "granted") { dire("dossier_v3_refuse"); return; }
+    const dossier = choisir ? reponse : dossierLecture;
+    const fichier = await (await dossier.getFileHandle("Carnet-lecture.zip")).getFile();
+    if (await restaurerArchiveV3(fichier, true, dossier)) {
+      dossierLecture = dossier;
+      $("dossier-v3-changer").hidden = false;
+      if (memoire && choisir) {
+        try { await documentLocal("dossier-lecture-v3", () => dossier); } catch {}
+      }
+    }
+  } catch (erreur) {
+    if (erreur.name !== "AbortError") dire("dossier_v3_refuse");
+  } finally {
+    occuper(false);
+  }
+}
+
+$("dossier-v3").onclick = () => ouvrirDossierV3(!dossierLecture);
+$("dossier-v3-changer").onclick = () => ouvrirDossierV3(true);
+
+const rechercheDossier = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function afficherIndexDossier() {
+  const mots = rechercheDossier($("chercher-note-dossier-v3").value).trim().split(/\s+/);
+  const notes = indexDossier.filter(n => mots.every(m => n.recherche.includes(m)));
+  $("liste-notes-dossier-v3").replaceChildren(...notes.slice(0, limiteDossier).map(n => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.textContent = n.titre;
+    b.onclick = () => {
+      $("titre-note-dossier-v3").textContent = n.titre;
+      $("texte-note-dossier-v3").textContent = n.texte;
+    };
+    li.append(b);
+    return li;
+  }));
+  $("compte-notes-dossier-v3").value = String(notes.length);
+  $("suite-notes-dossier-v3").hidden = notes.length <= limiteDossier;
+}
+$("notes-dossier-v3").onclick = async () => {
+  const titres = titresDossier;
+  if (!titres || $("masquer").checked) return;
+  if (!indexDossier) {
+    const r = await demander("agirV3", {requete:'{"action":"lecture"}'});
+    if (!r.carnet || titres !== titresDossier || $("masquer").checked || !pageV3) return;
+    indexDossier = r.carnet.objets.filter(o => Object.hasOwn(titres, o.id)).map(o => {
+      const titre = titres[o.id];
+      return {titre, texte:o.texte, recherche:rechercheDossier(titre + " " + o.texte)};
+    }).sort((a,b) => a.titre.localeCompare(b.titre, $("langue").value));
+  }
+  $("chercher-note-dossier-v3").value = "";
+  $("chercher-note-dossier-v3").oninput();
+  $("index-dossier-v3").showModal();
+};
+$("chercher-note-dossier-v3").oninput = () => {
+  limiteDossier = 40;
+  $("titre-note-dossier-v3").textContent = "";
+  $("texte-note-dossier-v3").textContent = "";
+  afficherIndexDossier();
+};
+$("suite-notes-dossier-v3").onclick = () => { limiteDossier += 40; afficherIndexDossier(); };
+$("fermer-index-dossier-v3").onclick = () => $("index-dossier-v3").close();
 
 addEventListener("message", async e => {
   const m = e.data;
@@ -522,7 +640,7 @@ addEventListener("message", async e => {
   if (!r.code && !r.erreur) {
     try {
       const action = JSON.parse(m.requete).action;
-      if (["modifier", "ajouter", "portrait", "sauver_recherche", "confirmer_reexport", "confirmer_note_externe"].includes(action))
+      if (["modifier", "ajouter", "lier_media", "portrait", "sauver_recherche", "confirmer_reexport", "confirmer_note_externe"].includes(action))
         brouillonV3 = true;
       // Le navigateur ne confirme pas l’enregistrement du téléchargement.
     } catch {}
@@ -608,7 +726,7 @@ $("enregistrer").onclick = () => {
 };
 
 try {
-  textes = await (await fetch(base + "textes.json?v=maquette-1")).json();
+  textes = await (await fetch(base + "textes.json?v=medias-web-3")).json();
 } catch (erreur) {
   $("etat").textContent = "Chargement impossible : rechargez la page. / Loading failed: please reload.";
   throw erreur;
@@ -633,10 +751,16 @@ try {
       $("memoire-locale").hidden = false;
       $("retenir").checked = Boolean(fichierRetenu);
       affichageMemoire();
+      if (typeof window.showDirectoryPicker === "function") {
+        dossierLecture = await documentLocal("dossier-lecture-v3");
+        if (typeof dossierLecture?.requestPermission !== "function") dossierLecture = null;
+      }
     } catch {
       memoire = null;
     }
   }
+  $("dossier-v3").hidden = !stockageWeb || typeof window.showDirectoryPicker !== "function";
+  $("dossier-v3-changer").hidden = $("dossier-v3").hidden || !dossierLecture;
   window.mesures = mesures;
   occuper(false);
   dire("pret");

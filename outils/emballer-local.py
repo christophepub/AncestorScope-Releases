@@ -71,12 +71,13 @@ async function moduleEmbarque(nom) {
         "pt": ("Versão sem ligação", "A roda funciona sem ligação à Internet. O ficheiro GEDCOM fica no seu dispositivo."),
     }.items():
         textes[code].update(prototype=edition, confidentialite=confidentialite)
-    app = lire("app.js")
+    app = remplacer(lire("app.js"), 'import { interfaceMedias } from "./medias-web.js?v=medias-web-4";',
+                    remplacer(lire("medias-web.js"), "export function interfaceMedias", "function interfaceMedias"))
     app = remplacer(
         app, 'const base = new URL(racine, new URL("./", location.href).href).href;',
         'const base = "https://ancestorscope.invalid/";',
     )
-    app = remplacer(app, 'await (await fetch(base + "textes.json?v=maquette-1")).json()', json.dumps(textes, ensure_ascii=False))
+    app = remplacer(app, 'await (await fetch(base + "textes.json?v=medias-web-3")).json()', json.dumps(textes, ensure_ascii=False))
     app = remplacer(
         app, 'const source = await (await fetch(base + "worker.js", { cache: "no-cache" })).text();',
         'const chargeur = document.getElementById("moteur-local");\n'

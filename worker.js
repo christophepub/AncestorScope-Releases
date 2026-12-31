@@ -32,7 +32,7 @@ const actions = {
   exporterSuivi: m => api.exporter_suivi(m.donnees, m.langue),
   importerSuivi: m => api.importer_suivi(m.statuts, m.fiches),
   activerV3: m => api.activer_v3(m.centre),
-  restaurerV3: m => api.restaurer_v3(m.octets),
+  restaurerV3: m => api.restaurer_v3(m.octets, Boolean(m.lecture)),
   agirV3: m => api.agir_v3(m.requete),
   disque: m => api.construire_disque(m.centre, m.langue, m.montrer, Boolean(m.suivi), Boolean(m.v3)),
 };

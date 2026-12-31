@@ -132,6 +132,15 @@ def construire(dest, local=None, url_media=None):
         (dest / nom).write_bytes(page)
 
 
+
+def greffer_references(page, refs):
+    textes = json.loads((ICI / "textes.json").read_text())
+    visuel = {k: v["referencesMedias"] for k, v in textes.items()}
+    script = ("const ReferencesMedias = " + json_html(refs) + ";\n" +
+              "const TextesMedias = " + json_html(visuel) + ";\n" +
+              (ICI / "references-medias.js").read_text())
+    return page + "\n<script>" + script + "</script>\n"
+
 def greffer(personnes, centres, montrer, cfg, local, portable=None, *, demo=False, langue="fr", page=None):
     css = (ICI / "carnet.css").read_text()
     script = ("const LienV3 = " + json_html(cfg) + ";\n" +
@@ -156,6 +165,7 @@ window.contexteV3Pour = s => {
     ? {rang, centre: contexte, numero} : null;
 };
 """, 1)
+    page = greffer_references(page, cfg.get("referencesMedias", {}))
     return proteger(page + "\n<style>" + css + "</style>\n<script>" + script + "</script>\n",
                     local=bool(local and not local.get("web"))).encode("utf-8")
 

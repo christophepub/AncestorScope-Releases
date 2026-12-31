@@ -7,7 +7,8 @@ const THEMES={
  clair:{fond:"#ffffff",encre:"#101820",doux:"#4a5568",trait:"#4a5568",leger:"#c3c9d2",case:"#ffffff",gris:"#d5d8de",pr:"#b86e00",dk:"#c2185b",vide:"#dbe4f8",choix:"#cfe9f5",implexe:"#7d4fd1",partage:"#ece2ff",centre:"#101820",sosa:"#4a5568",violet:"#7d4fd1",ruban:"#101820"},
  // Nuit : teintes de l'écran (#31). « choix » reprend le cyan translucide de l'écran posé sur le fond.
  nuit:{fond:"#02040c",encre:"#a9bdce",doux:"#8fb4cc",trait:"#5ec1d9",leger:"#1c3157",case:"#0a2440",gris:"#4a4f5a",pr:"#ffab2e",dk:"#ff5fa2",vide:"#2a3a66",choix:"#264e5d",implexe:"#b98cff",partage:"#3a2466",centre:"#b7cad7",sosa:"#bbaad9",violet:"#9d77d9",ruban:"#cbc4d9",date:"#6fe3ff"}};
-const DEFAUTS={vue:"complete",generations:0,noms:"complets",theme:"clair",masquer:false,marques:true,titre:"",legende:true,texte:"",
+const DEFAUTS={vue:"complete",generations:0,noms:"complets",theme:"clair",masquer:false,marques:true,titre:"",legende:true,texte:"",sousTitreMode:"auto",sousTitre:"",
+ cartouche:false,cartouchePersonnes:true,cartoucheGenerations:true,cartouchePeriode:true,cartoucheTexte:false,cartoucheDate:false,
  format:"A4",largeur:500,hauteur:700,orientation:"portrait",haut:10,bas:10,gauche:10,droite:10,echelle:"page",diametre:180,
  mosaique:false,feuille:"A4",sens:"portrait",recouvrement:10,implexes:"ecran"};
 
@@ -65,6 +66,7 @@ const rect=(x,y,w,h)=>[["M",x,y],["L",x+w,y],["L",x+w,y+h],["L",x,y+h],["Z"]];
 const ligne=(x1,y1,x2,y2)=>[["M",x1,y1],["L",x2,y2]];
 
 function lire(o){const v={...DEFAUTS,...o};
+ if(o.texte&&!Object.hasOwn(o,"cartouche"))Object.assign(v,{cartouche:true,cartoucheTexte:true});
  for(const k of ["generations","largeur","hauteur","haut","bas","gauche","droite","diametre","recouvrement"])v[k]=Math.max(0,+v[k]||0);
  for(const k of ["largeur","hauteur"])v[k]=Math.min(5000,Math.max(50,v[k]));
  return v}
@@ -125,17 +127,49 @@ function dessiner(o){
  const titre=o.titre.trim()||t("disk_title",{n:G}).toLocaleUpperCase();
  const centre=libre(CASE.get(1)),nomBranche=branche?libre(CASE.get(branche)):"";
  const vueTexte=o.vue==="cadree"?t("x_view_framed"):!branche?t("x_view_full"):nomBranche?t("x_view_branch",{n:branche,name:nomBranche}):t("x_view_branch_unnamed",{n:branche});
- const contexte=[...(centre?[t("x_center",{name:centre})]:[]),t("x_generations",{n:G}),vueTexte,...(D?[t("x_grouped")]:[]),...etat.filtres];
+ const contexte=[...(centre?[t("x_center",{name:centre})]:[]),t("x_generations",{n:G}),vueTexte,...(D?[t("x_grouped")]:[])];
  const couper=(s,taille,max)=>{const l=[];let c="";for(const m of s.split(/\s+/)){const e=c?c+" "+m:m;if(c&&largeur(e,taille)>max){l.push(c);c=m}else c=e}if(c)l.push(c);
   return l.map(v=>{if(largeur(v,taille)<=max)return v;while(v.length>1&&largeur(v+"…",taille)>max)v=v.slice(0,-1);return v+"…"})};
- const entete=[...couper(titre,tTitre,utile.w).map(s=>[s,tTitre,T.encre]),...couper(contexte.join(" · "),tInfo,utile.w).map(s=>[s,tInfo,T.doux])];
- if(o.texte.trim())entete.push(...couper(o.texte.trim(),tInfo,utile.w).map(s=>[s,tInfo,T.encre]));
+ const sousTitre=o.sousTitreMode==="libre"?o.sousTitre.trim():o.sousTitreMode==="aucun"?"":contexte.join(" · ");
+ const entete=[...couper(titre,tTitre,utile.w).map(s=>[s,tTitre,T.encre]),...couper(sousTitre,tInfo,utile.w).map(s=>[s,tInfo,T.doux])];
  const hEntete=entete.reduce((h,e)=>h+e[1]*1.35,0)+2*u;
- const items=o.legende?[["x_legend_priority",T.pr,o.marques&&etat.orange],["x_legend_check",T.dk,o.marques&&etat.rose],["legend_empty",T.vide,true],["legend_unknown",T.case,cases.some(c=>c.i===undefined&&atteste(c.s))],["x_legend_implex",T.implexe,!!D]].filter(e=>e[2]):[];
- const lignesLegende=[[]];{let l=0;for(const[k,c]of items){const s=t(k),w=tInfo*1.8+largeur(s,tInfo)+tInfo*2;if(l+w>utile.w&&l){lignesLegende.push([]);l=0}lignesLegende.at(-1).push([s,c,w]);l+=w}}
+ const items=o.legende?[
+  [t(o.marques?"x_legend_priority":"legend_priority"),o.marques?T.pr:null,etat.orange],
+  [t(o.marques?"x_legend_check":"legend_check"),o.marques?T.dk:null,etat.rose],
+  [t("legend_empty"),T.vide,etat.vide],[t("legend_unknown"),T.case,etat.inconnu],
+  [t("legend_implex"),T.implexe,!!D&&etat.implexes],
+  ...etat.filtresSansStatuts.map(s=>[s,null,true])
+ ].filter(e=>e[2]).flatMap(([label,c])=>couper(label,tInfo,utile.w-4).map(s=>[s,c])):[];
+ const lignesLegende=[[]];{let l=0;for(const[s,c]of items){const w=(c?tInfo*1.8:0)+largeur(s,tInfo)+tInfo*2;if(l+w>utile.w&&l){lignesLegende.push([]);l=0}lignesLegende.at(-1).push([s,c,w]);l+=w}}
  const hLegende=items.length?lignesLegende.length*tInfo*1.7+2*u:0;
 
- const cadre={x:utile.x,y:utile.y+hEntete,w:utile.w,h:utile.h-hEntete-hLegende};
+ const lignesCartouche=[];
+ if(o.cartouche){
+  const individus=new Set(branche?[]:[CASE.get(1)]);
+  for(const c of cases)if(c.i!==undefined&&(!etat.actif||c.sosas.some(s=>etat.retenu(s,c.i))))individus.add(c.i);
+  if(o.cartouchePersonnes)lignesCartouche.push(t("x_cartouche_people",{n:nombre(individus.size)}));
+  if(o.cartoucheGenerations)lignesCartouche.push(t("x_generations",{n:branche?G-prof(branche)+1:G}));
+  if(o.cartouchePeriode){
+   const valeurs=[],mois="JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
+   for(const i of individus)if(!masque(i)&&!(o.masquer&&N[i].tu))for(const d of [N[i].bd,N[i].dd]){
+    if(!d)continue;
+    const bornes=[...d.toUpperCase().matchAll(/\b(?:(\d{1,2})\s+)?(?:([A-Z]{3})\s+)?(\d{3,4})\b/g)];
+    if(!bornes.length)continue;
+    const codes=bornes.map(([,jour,nom,an])=>{const m=mois.indexOf(nom)+1;return [+an*512+(m||0)*32+(+jour||0),
+      +an*512+(m||12)*32+(+jour||31)]});
+    valeurs.push({de:Math.min(...codes.map(c=>c[0])),a:Math.max(...codes.map(c=>c[1])),d});
+   }
+   if(valeurs.length){
+    const de=valeurs.reduce((a,b)=>a.de<=b.de?a:b),a=valeurs.reduce((a,b)=>a.a>=b.a?a:b);
+    lignesCartouche.push(t("x_cartouche_period",{from:dateTexte(de.d),to:dateTexte(a.d)}));
+   }
+  }
+  if(o.cartoucheTexte&&o.texte.trim())lignesCartouche.push(o.texte.trim());
+  if(o.cartoucheDate)lignesCartouche.push(t("x_cartouche_date",{date:new Intl.DateTimeFormat(I18N[LANG].meta.locale).format(new Date())}));
+ }
+ const cartouche=lignesCartouche.flatMap(l=>couper(l,tInfo,utile.w-4));
+ const hCartouche=cartouche.length?cartouche.length*tInfo*1.45+4*u:0;
+ const cadre={x:utile.x,y:utile.y+hEntete,w:utile.w,h:utile.h-hEntete-hLegende-hCartouche};
  if(cadre.h<20)return{erreur:t("x_margins_too_large"),infos};
  const zw=zone[2]-zone[0],zh=zone[3]-zone[1];
  const k=o.echelle==="diametre"?o.diametre/(2*R[G]):Math.min(cadre.w/zw,cadre.h/zh);
@@ -301,11 +335,14 @@ function dessiner(o){
 
  prims.push({d:rect(0,0,W,H),fill:T.fond});
  prims.push(clip?{clip:[clip[0],clip[1],clip[2]-clip[0],clip[3]-clip[1]],prims:disque}:{prims:disque});
- let y=utile.y;for(const[s,taille,c]of entete){y+=taille*1.35;prims.push({t:s,taille,x:W/2+(o.gauche-o.droite)/2,y:y-taille*.68,angle:0,color:c});for(const ch of s)if(!CMAP.has(ch.codePointAt(0)))infos.absents.add(ch)}
+ let y=Math.max(utile.y,Math.max(cadre.y,cy+zone[1]*k)-hEntete);for(const[s,taille,c]of entete){y+=taille*1.35;prims.push({t:s,taille,x:W/2+(o.gauche-o.droite)/2,y:y-taille*.68,angle:0,color:c});for(const ch of s)if(!CMAP.has(ch.codePointAt(0)))infos.absents.add(ch)}
+ if(cartouche.length){const yc=H-o.bas-hLegende-hCartouche;
+  prims.push({d:rect(utile.x,yc,utile.w,hCartouche-u),stroke:T.trait,w:.2});
+  for(const [i,s] of cartouche.entries())texte(s,tInfo,utile.x+utile.w/2,yc+2*u+tInfo*(.6+i*1.45),0,T.encre,prims)}
  if(items.length){let yl=H-o.bas-hLegende+2*u+tInfo*.85;
   for(const l of lignesLegende){let x=o.gauche+(utile.w-l.reduce((a,e)=>a+e[2],0))/2;
-   for(const[s,c,w]of l){prims.push({d:rect(x,yl-tInfo*.6,tInfo*1.2,tInfo*1.2),fill:c,stroke:T.trait,w:.15});
-    prims.push({t:s,taille:tInfo,x:x+tInfo*1.8+largeur(s,tInfo)/2,y:yl,angle:0,color:T.encre});x+=w}
+   for(const[s,c,w]of l){if(c)prims.push({d:rect(x,yl-tInfo*.6,tInfo*1.2,tInfo*1.2),fill:c,stroke:T.trait,w:.15});
+    texte(s,tInfo,x+(c?tInfo*1.8:0)+largeur(s,tInfo)/2,yl,0,T.encre,prims);x+=w}
    yl+=tInfo*1.7}}
  if(infos.omis)infos.avertissements.push(t("x_warn_omitted",{n:infos.omis}));
  if(infos.abreges)infos.avertissements.push(t("x_warn_short",{n:infos.abreges}));
@@ -440,7 +477,11 @@ const champs=[
  ["theme","x_theme",[["clair","x_theme_light"],["nuit","x_theme_night"]]],
  ["implexes","x_implexes",[["ecran","x_grouped"],["classique","x_classic"]]],
  ["masquer","x_hide_living","case"],["marques","x_marks","case"],["legende","x_legend","case"],
- ["titre","x_title","texte"],["texte","x_note","texte"],
+ ["titre","x_title","texte"],["sousTitreMode","x_subtitle",[["auto","x_subtitle_auto"],["libre","x_subtitle_custom"],["aucun","x_subtitle_none"]]],
+ ["sousTitre","x_subtitle_custom","texte"],["cartouche","x_cartouche","case"],
+ ["cartouchePersonnes","x_cartouche_people_option","case"],["cartoucheGenerations","x_depth","case"],
+ ["cartouchePeriode","x_cartouche_period_option","case"],["cartoucheTexte","x_note","case"],["cartoucheDate","x_cartouche_date_option","case"],
+ ["texte","x_note","texte"],
  ["format","x_format",[...Object.keys(FORMATS).map(f=>[f,null]),["perso","x_custom"]]],
  ["largeur","x_width","nombre"],["hauteur","x_height","nombre"],
  ["orientation","x_orientation",[["portrait","x_portrait"],["paysage","x_landscape"]]],
@@ -458,6 +499,10 @@ const reglages=()=>Object.fromEntries(champs.map(([k,,type])=>[k,type==="case"?e
 let courant=null,urls=[],attente=0;
 function apercu(){
  const o=reglages();
+ for(const k of ["cartouchePersonnes","cartoucheGenerations","cartouchePeriode","cartoucheTexte","cartoucheDate"])
+  formulaire.querySelector('[data-champ="'+k+'"]').style.display=o.cartouche?"":"none";
+ formulaire.querySelector('[data-champ="sousTitre"]').style.display=o.sousTitreMode==="libre"?"":"none";
+ formulaire.querySelector('[data-champ="texte"]').style.display=o.cartouche&&o.cartoucheTexte?"":"none";
  for(const[k,oui]of[["largeur",o.format==="perso"],["hauteur",o.format==="perso"],["orientation",o.format!=="perso"],["diametre",o.echelle==="diametre"],["implexes",typeof disposition==="function"&&groupee()],["feuille",o.mosaique],["sens",o.mosaique],["recouvrement",o.mosaique]])
   formulaire.querySelector(`[data-champ="${k}"]`).style.display=oui?"":"none";
  courant=produire(o);urls.forEach(URL.revokeObjectURL);urls=[];const zone=$("x-apercu"),infos=$("x-infos");zone.innerHTML="";infos.innerHTML="";

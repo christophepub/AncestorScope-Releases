@@ -79,6 +79,7 @@ const CommandesV3 = (() => {
   }
 
   function outils(parent, ouvrir) {
+    if (EditionV3?.lectureSeule) return;
     const t = TextesV3[LANG].edition;
     const etat = element("p");
     etat.role = "status";
@@ -158,7 +159,7 @@ const CommandesV3 = (() => {
     }
   }
 
-  async function galerie(parent, personne) {
+  async function galerie(parent, personne, references) {
     const t = TextesV3[LANG].edition;
     const etat = element("p");
     etat.role = "status";
@@ -167,36 +168,43 @@ const CommandesV3 = (() => {
     entree.accept = ".jpg,.jpeg,.png,.pdf";
     entree.hidden = true;
     const confirmation = element("div");
-    parent.replaceChildren(
-      bouton(t.ajouter, async () => entree.click(), etat),
+    const lectureSeule = EditionV3?.lectureSeule;
+    let reference = null;
+    // Chaque réponse async ne peut modifier que le rendu qui l'a demandée.
+    const zone = element("div");
+    parent.replaceChildren(zone);
+    zone.append(
+      ...(!lectureSeule ? [bouton(t.ajouter, async () => { reference = null; entree.click(); }, etat)] : []),
       ...(portable || EditionV3?.web ? [] : [bouton(t.telecharger, async () => {
         const a = await appel("apercu", {personne});
         confirmation.replaceChildren(element("p",
           t.apercu.replace("{n}", a.urls_distinctes).replace("{k}", a.tailles_inconnues)
             .replace("{o}", a.taille_connue_octets).replace("{m}", a.sans_url_eligible)));
-        if (a.origines.length) {
-          const choix = a.origines.map(o => {
+        if (a.fichiers.length) {
+          const choix = a.fichiers.map(f => {
             const label = element("label");
             const coche = document.createElement("input");
             coche.type = "checkbox";
-            label.append(coche, document.createTextNode(o.libelle));
+            const statut = f.octets == null ? "" : " · " + t.copie_locale;
+            label.append(coche, document.createTextNode([f.titre, f.origine].filter(Boolean).join(" · ") + statut));
             confirmation.append(label);
             return coche;
           });
           confirmation.append(bouton(t.confirmer, async () => {
-            const origines = choix.flatMap((e, i) => e.checked ? [i] : []);
-            if (!origines.length) throw new Error("origine_non_autorisee");
-            const bilan = await appel("telecharger", {personne, confirme: true, origines, consentement: a.consentement});
-            await galerie(parent, personne);
+            const fichiers = choix.flatMap((e, i) => e.checked ? [i] : []);
+            if (!fichiers.length || fichiers.length > 100) throw new Error("origine_non_autorisee");
+            const bilan = await appel("telecharger", {personne, confirme: true, fichiers, consentement: a.consentement});
+            await galerie(parent, personne, references);
             const resume = Object.groupBy(bilan.resultats, code => t[code] ?? t.erreur);
             const message = parent.querySelector('[role="status"]');
             message.textContent = Object.entries(resume).map(([libelle, liste]) => liste.length + " · " + libelle).join(" / ");
           }, etat));
         }
       }, etat)]), entree, confirmation, etat);
-    if (EditionV3?.web) parent.append(element("p", t.mediaWeb));
+    if (EditionV3?.web && !lectureSeule) zone.append(element("p", t.mediaWeb));
     entree.onchange = () => {
       const fichier = entree.files[0];
+      const choix = reference;
       entree.value = "";
       if (!fichier) return;
       if (fichier.size > 20_000_000) {
@@ -207,8 +215,9 @@ const CommandesV3 = (() => {
       lire.onerror = () => { etat.textContent = t.erreur; };
       lire.onload = async () => {
         try {
-          await appel("ajouter", {personne, nom: fichier.name, contenu: lire.result.split(",")[1]});
-          await galerie(parent, personne);
+          await appel(choix ? "lier_media" : "ajouter", {personne, nom: fichier.name,
+            contenu: lire.result.split(",")[1], ...(choix ? {reference: choix} : {})});
+          await galerie(parent, personne, references);
         } catch (erreur) {
           etat.textContent = t[erreur.message] ?? t.erreur;
         }
@@ -235,14 +244,22 @@ const CommandesV3 = (() => {
           }
         }, etat));
         if (id === resultat.portrait) ligne.append(element("span", " · " + t.actuel));
-        else if (/\.(jpg|png)$/.test(piece.fichier)) ligne.append(bouton(t.portrait, async () => {
+        else if (!lectureSeule && /\.(jpg|png)$/.test(piece.fichier)) ligne.append(bouton(t.portrait, async () => {
           await appel("portrait", {personne, id});
-          await galerie(parent, personne);
+          await galerie(parent, personne, references);
         }, etat));
         ligne.append(vignette);
         liste.append(ligne);
       }
-      parent.append(liste);
+      zone.append(liste);
+      if (references?.length) InterfaceMedias.afficher(references, zone, (ligne, ref, textes) => {
+        const id = resultat.references?.[ref.cle];
+        if (id) ligne.append(element("span", textes.associe));
+        if (!lectureSeule) ligne.append(bouton(textes.lier, async () => {
+          reference = ref.cle;
+          entree.click();
+        }, etat));
+      });
     } catch (erreur) {
       etat.textContent = t[erreur.message] ?? t.erreur;
     }
@@ -383,5 +400,5 @@ const CommandesV3 = (() => {
     }, etat), etat);
   }
 
-  return {outils, galerie, modifier, enqueter, actif: () => actif};
+  return {outils, galerie, modifier, enqueter, actif: () => actif && !EditionV3?.lectureSeule};
 })();

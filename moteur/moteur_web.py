@@ -1,5 +1,6 @@
 """Adaptateur du prototype Web : entrées et sorties seulement, tous les calculs restent dans disque.py."""
 import base64, hashlib, json, pathlib, re, shutil, sys, tempfile
+from uuid import UUID
 
 import carnet
 
@@ -15,6 +16,8 @@ historique = disque.charger_historique()
 v3_source = None
 v3_service = None
 v3_racines = None
+v3_lecture = False
+references_medias = {}
 
 
 def modules_v3():
@@ -54,32 +57,48 @@ def activer_v3(centre):
     return json.dumps({"centre": centre})
 
 
-def restaurer_v3(octets):
-    global v3_service, v3_racines
+def restaurer_v3(octets, lecture=False):
+    global v3_service, v3_racines, v3_lecture
     production, restaurer, Service = modules_v3()
     emplacement = emplacement_v3()
     try:
         brut = bytes(octets.to_py() if hasattr(octets, "to_py") else octets)
         carnet = restaurer(emplacement / "carnet", brut, prive=True)
         _, _, ged, _ = production.ouvrir(carnet.racine)
+        titres = {}
+        if lecture:
+            fichier_manifeste = carnet.racine / "carnet-v3.json"
+            meta = json.loads(fichier_manifeste.read_bytes())
+            champs = meta.get("titres_lecture", {})
+            if not isinstance(champs, dict) or any(
+                    cle not in carnet.modele["originaux"] or not isinstance(titre, str)
+                    or not 0 < len(titre) <= 255 for cle, titre in champs.items()):
+                raise ValueError("inventaire_invalide")
+            titres = champs
         nouveau = Service(carnet, emplacement, web=True)
     except Exception:
         shutil.rmtree(emplacement, ignore_errors=True)
         raise
     ouvrir(ged)
-    v3_service, v3_racines = nouveau, emplacement
-    return json.dumps({"centre": nouveau.centres[0]})
+    v3_service, v3_racines, v3_lecture = nouveau, emplacement, lecture
+    centres = [{"id": ref, "nom": personnes[ref]["nom"]} for ref in nouveau.centres] if lecture else []
+    return json.dumps({"centre": nouveau.centres[0], "centres": centres, "titres": titres})
 
 
 def agir_v3(requete):
-    global v3_service, personnes, masquees, en_vie
+    global v3_service, personnes, masquees, en_vie, v3_source, references_medias
     if v3_service is None or not isinstance(requete, str) or len(requete) > 28_000_000:
         return json.dumps({"code": "operation_refusee"})
     try:
-        ret = v3_service.agir(json.loads(requete))
+        demande = json.loads(requete)
+        if v3_lecture and demande != {"action": "lecture"} and demande.get("action") not in ("galerie", "piece"):
+            return json.dumps({"code": "operation_refusee"})
+        ret = v3_service.agir(demande)
         if v3_service.suivant:
             v3_service = v3_service.suivant
             personnes = v3_service.personnes
+            v3_source = v3_service.ged
+            references_medias = {}
             masquees, en_vie = disque.exposes(personnes, False)
             ret["centre"] = v3_service.centres[0]
         return json.dumps(ret, ensure_ascii=False)
@@ -99,8 +118,9 @@ def langues_disponibles():
 def ouvrir(octets, modification=None, fictif=False):
     """Lit un GEDCOM depuis la mémoire. Le nom du fichier choisi n'est jamais transmis ici."""
     global personnes, masquees, en_vie, date_gedcom, demo, identites, refs, contexte_suivi
-    global v3_source, v3_service, v3_racines
-    v3_source, v3_service = None, None
+    global v3_source, v3_service, v3_racines, v3_lecture, references_medias
+    references_medias = {}
+    v3_source, v3_service, v3_lecture = None, None, False
     if v3_racines is not None:
         shutil.rmtree(v3_racines, ignore_errors=True)
         v3_racines = None
@@ -152,8 +172,32 @@ def construire_disque(centre, langue, montrer, suivi=False, v3=False):
     resultat = {"page": page, "ancetres": ancetres}
     if v3 and montrer and v3_service and centre in v3_service.centres:
         from construire import greffer
+        lecture = {"base": v3_service.lier()} if v3_lecture else None
         resultat["pageV3"] = greffer(personnes, [centre], montrer, v3_service.configuration,
-                                      v3_service.local, langue=langue, page=page).decode("utf-8")
+                                      {**v3_service.local, "lectureSeule": v3_lecture},
+                                      portable=lecture, langue=langue, page=page).decode("utf-8")
+    elif v3_source is not None:
+        if montrer not in references_medias:
+            scan = v3_source.replace(b"\0", b"") if v3_source.startswith((b"\xff\xfe", b"\xfe\xff")) else v3_source
+            references_medias[montrer] = {}
+            if re.search(rb"(?:^|[\r\n])[ \t]*\d+[ \t]+OBJE(?:[ \t]|[\r\n])", scan):
+                modules_v3()
+                from medias import references_par_fiche
+                # Identifiants propres à cette lecture, sans écriture dans le carnet.
+                identifiants = {x: str(UUID(int=i)) for i, x in enumerate(personnes, 1)}
+                references_medias[montrer] = references_par_fiche(
+                    v3_source, personnes, identifiants, montrer=montrer)
+        if references_medias[montrer]:
+            from construire import greffer_references
+            resultat["page"] = greffer_references(page, references_medias[montrer])
+    # Le cadre ne peut demander que les références associées au disque courant.
+    if montrer and "pageV3" in resultat:
+        resultat["medias"] = v3_service.configuration.get("referencesMedias", {})
+        if v3_lecture:
+            resultat["mediasLecture"] = {"gedcom": v3_service.empreinte,
+                                        "identites": v3_service.configuration["identites"]}
+    else:
+        resultat["medias"] = references_medias.get(montrer, {})
     if suivi and montrer and not (v3 and "pageV3" in resultat):
         rang = {ref: i for i, ref in enumerate(refs)}
         positions = disque.positions(personnes, centre)

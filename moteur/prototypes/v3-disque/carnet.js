@@ -16,6 +16,7 @@
   const outilsLocaux = document.createElement("div");
   if (CommandesV3) controle.append(outilsLocaux);
   controle.hidden = true;
+  if (EditionV3?.lectureSeule) controle.querySelector("button").hidden = true;
   document.body.append(controle);
 
   const boite = document.createElement("dialog");
@@ -28,7 +29,7 @@
     <div id="v3-contenu">
       <section aria-labelledby="v3-personne">
         <p id="v3-contexte"></p><h3 id="v3-personne"></h3>
-        <div id="v3-galerie"></div><div id="v3-gedcom-declare"></div><div id="v3-recherche-objets"></div><div id="v3-dossiers"></div>
+        <div id="v3-galerie"></div><div id="v3-sources-medias"></div><div id="v3-gedcom-declare"></div><div id="v3-recherche-objets"></div><div id="v3-dossiers"></div>
       </section>
       <details id="v3-filtres">
         <summary id="v3-filtres-titre"></summary>
@@ -63,6 +64,8 @@
     }
     return {index, parCentre};
   }
+
+  if (EditionV3?.lectureSeule && PortableV3?.base) carnet = ouvrirEchange(PortableV3.base);
 
   function liaison(s) {
     const chemin = window.contexteV3Pour(s);
@@ -225,11 +228,11 @@
   }
   window.addEventListener("resize", () => { if (boite.open) placerCarnet(); });
 
-  function afficherGalerie(personne) {
+  function afficherGalerie(personne, rang) {
     const galerie = $("v3-galerie");
     galerie.replaceChildren();
-    if (CommandesV3?.actif()) {
-      void CommandesV3.galerie(galerie, personne);
+    if (CommandesV3?.actif() || EditionV3?.lectureSeule) {
+      void CommandesV3.galerie(galerie, personne, ReferencesMedias[rang]);
       return;
     }
     const pieces = LienV3.medias?.[personne] ?? [];
@@ -276,7 +279,9 @@
     $("v3-priorite").checked = false;
     $("v3-filtres").open = false;
     $("v3-document").hidden = true;
-    afficherGalerie(reliée.personne);
+    afficherGalerie(reliée.personne, CASE.get(s));
+    $("v3-sources-medias").replaceChildren();
+    InterfaceMedias.panneau(CASE.get(s), $("v3-sources-medias"));
     const declares = $("v3-gedcom-declare");
     declares.replaceChildren();
     const informations = LienV3.declarations?.[reliée.personne] ?? [];
@@ -348,5 +353,21 @@
     bouton.id = "v3-ouvrir-fiche";
     bouton.onclick = () => afficher(s, bouton);
     carte.append(bouton);
+    if (EditionV3?.lectureSeule) {
+      const dossiers = (carnet.index.retour.get(liaison(s).personne) ?? [])
+        .filter(l => l.role === "personnes").map(l => carnet.index.objets.get(l.id));
+      if (dossiers.length) {
+        const liste = document.createElement("ul");
+        liste.className = "dossiers-de-la-fiche";
+        for (const dossier of dossiers) {
+          const li = texte("li", "");
+          const lien = boutonObjet(dossier, null);
+          lien.onclick = () => { afficher(s, lien); afficherObjet(dossier, $("v3-fermer")); };
+          li.append(lien);
+          liste.append(li);
+        }
+        carte.append(liste);
+      }
+    }
   };
 })();
