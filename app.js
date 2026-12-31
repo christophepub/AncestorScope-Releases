@@ -608,7 +608,7 @@ $("enregistrer").onclick = () => {
 };
 
 try {
-  textes = await (await fetch(base + "textes.json?v=v2-accueil-1")).json();
+  textes = await (await fetch(base + "textes.json?v=maquette-1")).json();
 } catch (erreur) {
   $("etat").textContent = "Chargement impossible : rechargez la page. / Loading failed: please reload.";
   throw erreur;
