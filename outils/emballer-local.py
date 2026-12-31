@@ -141,10 +141,13 @@ async function moduleEmbarque(nom) {
     page = remplacer(page, '<small data-t="prototype">Page pilote</small>',
                      '<small data-t="prototype">Version locale</small>')
     page = re.sub(r'^<link rel="(?:canonical|alternate)"[^>]*>\n', "", page, flags=re.MULTILINE)
-    page = remplacer(
-        page, '<p data-t="confidentialite">Votre GEDCOM reste sur votre ordinateur. Sans installation ni compte.</p>',
+    page, compte = re.subn(
+        r'<p data-t="confidentialite">[^<]*</p>',
         '<p data-t="confidentialite">Ce disque fonctionne hors ligne. Votre GEDCOM reste sur votre ordinateur.</p>',
+        page,
     )
+    if compte != 1:
+        raise ValueError("Texte de confidentialité attendu")
     page = re.sub(r'^<meta property="og:[^"]+"[^>]*>\n', "", page, flags=re.MULTILINE)
     page, compte = re.subn(r'^<section class="vitrine">.*?^</section>\n', "", page, flags=re.MULTILINE | re.DOTALL)
     if compte != 1:
@@ -164,9 +167,6 @@ async function moduleEmbarque(nom) {
                           lambda _: 'srcdoc="' + html.escape(lire("vue.html"), quote=True) + '"', page)
     if compte != 1:
         raise ValueError("Cadre du disque attendu")
-    page, compte = re.subn(r'  <p class="alternative">.*?</p>\n', "", page, flags=re.DOTALL)
-    if compte != 1:
-        raise ValueError("Lien de téléchargement attendu")
     mentions = "\n\n".join(lire(nom) for nom in ("LICENSE", "AVIS-TIERS.txt"))
     page = remplacer(
         page, '</main>',
