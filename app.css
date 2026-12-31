@@ -83,6 +83,16 @@ h1 { font-size: clamp(1.7rem, 4vw, 2.55rem); }
 .atouts article { padding: 1.25rem; border: 1px solid #2c4157; border-radius: 1rem; background: #101a2c; }
 .vitrine ol { padding-left: 1.3rem; }
 .vitrine li { margin: .35rem 0; }
+@media (max-width: 36rem) {
+  .accueil { position: relative; padding: .7rem; }
+  .accueil:has(.apercu) > h1 { padding-inline-end: 4.2rem; }
+  .accueil .apercu { position: absolute; inset: 1rem 1rem auto auto; width: 3.5rem; margin: 0; }
+  .accueil .apercu figcaption { margin-top: .15rem; font-size: .65rem; }
+  .accueil #memoire-locale { margin-block: .45rem; }
+  body:not(.disque-actif) .masquage { margin-top: .65rem; }
+  .vitrine { margin-top: .55rem; }
+  .vitrine li { line-height: 1.4; margin-block: .2rem; }
+}
 .disque-actif .vitrine, .disque-actif .apercu { display: none; }
 .disque-actif .accueil { position: static; flex-direction: row; justify-content: flex-start; min-height: 0; padding: .4rem .6rem; }
 
@@ -110,7 +120,7 @@ body:has(#vue.visible) #centre { display: none; }
 body:has(#vue.visible) main { width: 100%; }
 
 .outils-disque { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .4rem; }
-.outils-disque:has(> button[hidden] + button[hidden]) { display: none; }
+.outils-disque:not(:has(> button:not([hidden]))) { display: none; }
 #champs-note label, #dialog-suivi details label { display: grid; gap: .25rem; margin-block: .65rem; }
 #champs-note input { min-width: 0; padding: .5rem; color: inherit; background: #0a1321; border: 1px solid #5b8299; font: inherit; }
 #dialog-suivi details { margin-top: .75rem; }

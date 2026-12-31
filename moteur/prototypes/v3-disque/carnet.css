@@ -1,0 +1,64 @@
+#v3-controle { display: inline-flex; flex-wrap: wrap; gap: .35rem; align-items: center; min-width: 0 }
+#v3-controle[hidden], #v3-controle [hidden] { display: none }
+#v3-import-etat { max-width: 20rem; color: #a9bdce; font-size: .86rem }
+#v3-import-etat:empty { display: none }
+#v3-ouvrir-fiche { display: block; min-height: 36px; margin-top: .65rem }
+#v3-carnet, #v3-carnet * { box-sizing: border-box }
+#v3-carnet {
+  color-scheme: dark;
+  position: fixed;
+  inset: var(--v3-haut-disque, 6rem) clamp(.6rem, 4vw, 4rem) 1rem auto;
+  width: min(40rem, calc(100vw - 1.2rem));
+  max-width: none;
+  max-height: calc(100dvh - var(--v3-haut-disque, 6rem) - 1rem);
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgb(111 227 255 / 36%);
+  border-radius: .7rem;
+  color: #a9bdce;
+  font-family: "Avenir Next", -apple-system, sans-serif;
+  background: rgb(4 16 42 / 78%);
+  backdrop-filter: blur(3px);
+  box-shadow: 0 1rem 4rem rgb(0 0 0 / 47%);
+}
+#v3-carnet[open] { display: flex; flex-direction: column }
+#v3-carnet::backdrop { background: rgb(2 4 12 / 16%) }
+#v3-carnet header {
+  flex: none; display: flex; align-items: center; gap: .5rem; justify-content: space-between;
+  padding: .7rem 1rem; border-bottom: 1px solid rgb(111 227 255 / 23%)
+}
+#v3-carnet h2 { margin: 0; color: #6fe3ff; font-size: 1.45rem }
+#v3-carnet h3 { color: #e3edf5; margin: .4rem 0 .65rem }
+#v3-carnet p { margin: .32rem 0; line-height: 1.4; overflow-wrap: anywhere }
+#v3-carnet button { margin: 0; min-height: 32px; text-align: left; overflow-wrap: anywhere }
+#v3-carnet :focus-visible { outline: 2px solid #6fe3ff; outline-offset: 2px }
+#v3-contenu { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1rem }
+#v3-personne { font-size: 1.8rem }
+#v3-contexte, #v3-lecture { color: #8fb4cc; font-size: .91rem }
+#v3-carnet ul { list-style: none; margin: .6rem 0; padding: 0 }
+#v3-carnet ul li { padding: .37rem 0; border-bottom: 1px solid rgb(111 227 255 / 16%) }
+#v3-notes li { display: flex; gap: .45rem .75rem; align-items: baseline; flex-wrap: wrap }
+#v3-notes li button { margin-right: auto }
+#v3-notes .v3-prioritaire { color: #ffab2e }
+#v3-filtres { margin-block: .7rem; padding: .7rem 0; border-block: 1px solid rgb(111 227 255 / 23%) }
+#v3-filtres summary { color: #6fe3ff; cursor: pointer; min-height: 1.4rem }
+#v3-filtres label { display: flex; align-items: center; gap: .55rem; margin-top: .7rem }
+#v3-filtres input[type="checkbox"] { width: auto; accent-color: #ffab2e }
+#v3-filtres input[type="search"], #v3-filtres select {
+  width: auto; min-width: 0; max-width: 53%; font: inherit; color: #e3edf5;
+  border: 1px solid rgb(111 227 255 / 36%); background: #04102a; padding: .3rem; border-radius: .3rem;
+}
+#v3-document { padding: 1rem; margin-top: 1rem; border: 1px solid rgb(111 227 255 / 25%); border-radius: .45rem }
+#v3-document[hidden], #v3-suite[hidden] { display: none }
+.v3-texte { white-space: pre-wrap }
+@media (max-width: 600px) {
+  body:has(#v3-carnet[open]) :is(#bandeau, #side, #card, #stats, #titre) { visibility: hidden }
+  #v3-controle { flex: 0 1 auto }
+  #v3-import-etat { max-width: 14rem }
+  #v3-carnet { inset: auto .6rem .6rem; width: auto; max-height: calc(100dvh - min(14rem, 32dvh)) }
+  #v3-carnet header { padding-inline: .75rem }
+  #v3-contenu { padding: .75rem }
+}
+#v3-galerie button { display: inline-flex; align-items: center; gap: .5rem }
+#v3-galerie img { width: 2.5rem; height: 2.5rem; object-fit: contain }
+#v3-document img { display: block; max-width: 100%; min-width: 64px; max-height: 45vh; object-fit: contain }

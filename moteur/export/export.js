@@ -131,7 +131,7 @@ function dessiner(o){
  const entete=[...couper(titre,tTitre,utile.w).map(s=>[s,tTitre,T.encre]),...couper(contexte.join(" · "),tInfo,utile.w).map(s=>[s,tInfo,T.doux])];
  if(o.texte.trim())entete.push(...couper(o.texte.trim(),tInfo,utile.w).map(s=>[s,tInfo,T.encre]));
  const hEntete=entete.reduce((h,e)=>h+e[1]*1.35,0)+2*u;
- const items=o.legende?[["x_legend_priority",T.pr,o.marques],["x_legend_check",T.dk,o.marques&&etat.rose],["legend_empty",T.vide,true],["legend_unknown",T.case,cases.some(c=>c.i===undefined&&atteste(c.s))],["x_legend_implex",T.implexe,!!D]].filter(e=>e[2]):[];
+ const items=o.legende?[["x_legend_priority",T.pr,o.marques&&etat.orange],["x_legend_check",T.dk,o.marques&&etat.rose],["legend_empty",T.vide,true],["legend_unknown",T.case,cases.some(c=>c.i===undefined&&atteste(c.s))],["x_legend_implex",T.implexe,!!D]].filter(e=>e[2]):[];
  const lignesLegende=[[]];{let l=0;for(const[k,c]of items){const s=t(k),w=tInfo*1.8+largeur(s,tInfo)+tInfo*2;if(l+w>utile.w&&l){lignesLegende.push([]);l=0}lignesLegende.at(-1).push([s,c,w]);l+=w}}
  const hLegende=items.length?lignesLegende.length*tInfo*1.7+2*u:0;
 
@@ -195,7 +195,7 @@ function dessiner(o){
   if(etat.actif&&garde&&!vide)fond=T.choix;
   forme(quartier(cx,cy,r0,r1,a,b),teinte(fond),teinte(suivi?T.violet:T.trait),suivi?fin*2.5:fin);
   {const petit=Math.min(r1-r0,(b-a)*r0),l=Math.max(.2,Math.min(2.2*k*4,petit*.07));let j=0;
-   for(const[oui,c,pointille]of[[marque.pr,T.pr,false],[marque.dk&&etat.rose,T.dk,true]]){if(!oui)continue;const d=l*(.8+1.6*j++),da=d/((r0+r1)/2);
+   for(const[oui,c,pointille]of[[marque.pr&&etat.orange,T.pr,false],[marque.dk&&etat.rose,T.dk,true]]){if(!oui)continue;const d=l*(.8+1.6*j++),da=d/((r0+r1)/2);
     const q=quartier(cx,cy,r0+d,r1-d,a+da,b-da);forme(q,null,teinte(c),l,pointille?[l*3,l*1.5]:undefined)}}
   if(vide)continue;
   if(entrees)for(const l of entrees)if(l.commun&&!l.bus){const violet=l.sosas.some(q=>etat.lignes.has(q));
@@ -263,7 +263,7 @@ function dessiner(o){
    const entrees=etat.arrivant(D).get(c)||[],libres=c.sosas.filter(q=>!entrees.some(l=>l.sosas.includes(q)));
    for(const l of[...entrees,...libres.map(q=>({sosas:[q]}))]){
     const vus=l.sosas.filter(q=>{const e=enquete(q);return(e.pr||e.dk)&&(!etat.actif||etat.retenu(q,c.i))});if(!vus.length)continue;
-    const pr=vus.some(q=>enquete(q).pr),dk=etat.rose&&vus.some(q=>enquete(q).dk);if(!pr&&!dk)continue;const [a,b]=l.commun||[c.a,c.b],m=arrivees.has(l)?arrivees.get(l):(a+b)/2;
+    const pr=etat.orange&&vus.some(q=>enquete(q).pr),dk=etat.rose&&vus.some(q=>enquete(q).dk);if(!pr&&!dk)continue;const [a,b]=l.commun||[c.a,c.b],m=arrivees.has(l)?arrivees.get(l):(a+b)/2;
     const r0=R[c.g-1]*k,ep=R[c.g]*k-r0,coul=dk?T.dk:T.pr,txt=(pr?"★":"")+(dk?"!":""),taille=Math.max(minimum,Math.min(ep*.11,3.5*u));
     if(l.commun&&!l.bus)forme(arc([],cx,cy,r0+fin*3,a+.012,b-.012,true),null,coul,fin*4,dk?[fin*12,fin*6]:undefined);
     const p=l.repere,r=p?p.r*k:r0+taille*.85+fin*3,w=(largeur(txt,taille)+taille*.6)/2,h=taille*.75;

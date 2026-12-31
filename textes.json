@@ -78,7 +78,11 @@
     "statut_check": "à vérifier",
     "statut_waiting": "attente",
     "statut_resolved": "résolu",
-    "statut_deadend": "impasse"
+    "statut_deadend": "impasse",
+    "activer_v3": "Ouvrir le carnet Markdown",
+    "restaurer_v3": "Rouvrir un carnet Markdown",
+    "carnet_v3_refus": "Impossible d’ouvrir ce carnet Markdown.",
+    "brouillon_v3": "Vous avez modifié le carnet. Vérifiez que votre export est enregistré avant de quitter. Continuer ?"
   },
   "en": {
     "accroche": "Open your GEDCOM file, see your ancestors on a single wheel, and print it. Your files stay on your device.",
@@ -159,7 +163,11 @@
     "statut_check": "to check",
     "statut_waiting": "waiting",
     "statut_resolved": "resolved",
-    "statut_deadend": "dead end"
+    "statut_deadend": "dead end",
+    "activer_v3": "Open the Markdown notebook",
+    "restaurer_v3": "Reopen a Markdown notebook",
+    "carnet_v3_refus": "Unable to open this Markdown notebook.",
+    "brouillon_v3": "You changed the notebook. Make sure your export is saved before leaving. Continue?"
   },
   "de": {
     "accroche": "Öffnen Sie Ihre GEDCOM-Datei, sehen Sie Ihre Vorfahren auf einer einzigen Ahnenscheibe und drucken Sie sie aus. Ihre Dateien bleiben auf Ihrem Gerät.",
@@ -240,7 +248,11 @@
     "statut_check": "zu prüfen",
     "statut_waiting": "wartend",
     "statut_resolved": "geklärt",
-    "statut_deadend": "Sackgasse"
+    "statut_deadend": "Sackgasse",
+    "activer_v3": "Markdown-Notizbuch öffnen",
+    "restaurer_v3": "Markdown-Notizbuch erneut öffnen",
+    "carnet_v3_refus": "Dieses Markdown-Notizbuch konnte nicht geöffnet werden.",
+    "brouillon_v3": "Sie haben das Notizbuch geändert. Stellen Sie vor dem Verlassen sicher, dass der Export gespeichert ist. Fortfahren?"
   },
   "es": {
     "accroche": "Abre tu GEDCOM, ve a tus antepasados en una sola rueda genealógica e imprímela. Tus archivos se quedan en tu dispositivo.",
@@ -321,7 +333,11 @@
     "statut_check": "por verificar",
     "statut_waiting": "en espera",
     "statut_resolved": "resuelta",
-    "statut_deadend": "sin salida"
+    "statut_deadend": "sin salida",
+    "activer_v3": "Abrir el cuaderno Markdown",
+    "restaurer_v3": "Volver a abrir un cuaderno Markdown",
+    "carnet_v3_refus": "No se ha podido abrir este cuaderno Markdown.",
+    "brouillon_v3": "Has modificado el cuaderno. Comprueba que la exportación se ha guardado antes de salir. ¿Continuar?"
   },
   "pt": {
     "accroche": "Abra o seu GEDCOM, veja os seus antepassados num único disco genealógico e imprima-o. Os seus ficheiros ficam no seu dispositivo.",
@@ -402,6 +418,10 @@
     "statut_check": "por verificar",
     "statut_waiting": "em espera",
     "statut_resolved": "resolvida",
-    "statut_deadend": "sem saída"
+    "statut_deadend": "sem saída",
+    "activer_v3": "Abrir o caderno Markdown",
+    "restaurer_v3": "Reabrir um caderno Markdown",
+    "carnet_v3_refus": "Não foi possível abrir este caderno Markdown.",
+    "brouillon_v3": "Alterou o caderno. Confirme que a exportação foi guardada antes de sair. Continuar?"
   }
 }

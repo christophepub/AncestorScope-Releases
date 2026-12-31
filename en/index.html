@@ -37,6 +37,8 @@
   <div class="actions">
     <button id="ouvrir-fichier" class="principal" data-t="ouvrir" disabled>Open my GEDCOM</button>
     <input id="fichier" type="file" accept=".ged,.gedcom" hidden disabled>
+    <button id="restaurer-v3" data-t="restaurer_v3" disabled>Reopen a Markdown notebook</button>
+    <input id="archive-v3" type="file" accept=".json,.zip,application/json,application/zip" hidden>
     <button id="demo" data-t="demo" disabled>Try a fictional tree</button>
   </div>
   <div id="memoire-locale" hidden>
@@ -59,6 +61,7 @@
 <div class="outils-disque">
   <button id="enregistrer" data-t="enregistrer" hidden>Save the disc (HTML)</button>
   <button id="ouvrir-suivi" data-t="fichiers_suivi" hidden>Research files</button>
+  <button id="activer-v3" data-t="activer_v3" hidden>Open the Markdown notebook</button>
 </div>
 <button id="accueil" data-t="accueil">← Home · open a GEDCOM</button>
 <iframe id="vue" src="../vue.html?v=v2-suivi-1" sandbox="allow-scripts allow-downloads allow-modals" title="Disque / Disc"></iframe>

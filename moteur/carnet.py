@@ -172,6 +172,10 @@ def verrou(chemin):
     """Un seul écrivain à la fois, entre processus locaux. Le système libère le verrou même après un plantage.
 
     Le fichier `.verrou` reste en place : le supprimer rouvrirait la course."""
+    if sys.platform == "emscripten":
+        # Le carnet est dans la mémoire privée d'un unique worker, dont les demandes sont sérialisées.
+        yield
+        return
     try:
         f = open(chemin.with_name(f".{chemin.name}.verrou"), "a+b")
     except OSError:

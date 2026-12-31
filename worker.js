@@ -31,7 +31,10 @@ const actions = {
   validerSuivi: m => api.valider_suivi(m.donnees),
   exporterSuivi: m => api.exporter_suivi(m.donnees, m.langue),
   importerSuivi: m => api.importer_suivi(m.statuts, m.fiches),
-  disque: m => api.construire_disque(m.centre, m.langue, m.montrer, Boolean(m.suivi)),
+  activerV3: m => api.activer_v3(m.centre),
+  restaurerV3: m => api.restaurer_v3(m.octets),
+  agirV3: m => api.agir_v3(m.requete),
+  disque: m => api.construire_disque(m.centre, m.langue, m.montrer, Boolean(m.suivi), Boolean(m.v3)),
 };
 
 let file = Promise.resolve();

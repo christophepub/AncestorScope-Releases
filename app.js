@@ -6,6 +6,7 @@ const base = new URL(racine, new URL("./", location.href).href).href;
 const languePage = racine === "./" ? null : document.documentElement.lang;
 const attente = new Map();
 let textes, ouvrier, centre = null, page = null, etat = ["demarrage"], suivant = 0, exemple;
+let v3 = false, pageV3 = false, brouillonV3 = false;
 let calcul = 0, saisie = 0;  // seules les réponses au dernier disque et à la dernière recherche comptent
 
 const t = (cle, valeurs = {}) => textes[$("langue").value][cle].replace(/\{(\w+)\}/g, (_, k) => valeurs[k]);
@@ -92,8 +93,8 @@ function envoyerPriorites() {
   versDisque({priorites: prioritesDisque()});
 }
 
-async function modifierSuivi(modifier, originaux) {
-  const generation = calcul, cible = suivi, revision = profilSuivi?.revision;
+async function modifierSuivi(modifier, {originaux, revision} = {revision: profilSuivi?.revision}) {
+  const generation = calcul, cible = suivi;
   let apres, conflit = false;
   const appliquer = courant => {
     if (courant?.revision !== revision) {
@@ -101,7 +102,12 @@ async function modifierSuivi(modifier, originaux) {
       return undefined;
     }
     const arbres = courant?.arbres ?? {};
-    const fiches = modifier(arbres[cible.arbre]?.fiches ?? {});
+    const precedent = arbres[cible.arbre];
+    const fiches = modifier(precedent?.fiches ?? {});
+    if (originaux && precedent?.originaux && !memesOriginaux(precedent.originaux, originaux)) {
+      conflit = true;
+      return undefined;
+    }
     if (fiches === undefined) {
       conflit = true;
       return undefined;
@@ -140,8 +146,16 @@ addEventListener("message", async e => {
   if (!cle || suivi.positions[m.sosa] !== cle) return;
   const demande = ++lectureNote;
   try {
-    const ancienne = fichierFictif ? null : await documentLocal("note:" + cle);
-    if (demande !== lectureNote || m.generation !== calcul) return;
+    const cible = suivi;
+    const [ancienne, courant] = fichierFictif ? [null, suiviDemo] : await Promise.all([
+      documentLocal("note:" + cle), documentLocal("suivi-v2:" + cible.centre),
+    ]);
+    if (demande !== lectureNote || m.generation !== calcul || cible !== suivi || $("masquer").checked) return;
+    if (profilSuivi?.revision !== courant?.revision) {
+      profilSuivi = courant;
+      envoyerPriorites();
+    }
+    const revisionOuverture = courant?.revision;
     const fiche = ficheSuivi()?.fiches[cle] ?? {};
     $("titre-note").textContent = t("note_titre");
     $("identite-note").textContent = t("suivi_identite", {sosa: m.sosa, nom: m.nom, centre: suivi.nom});
@@ -185,7 +199,7 @@ addEventListener("message", async e => {
             delete suivantes[cle];
           }
           return suivantes;
-        });
+        }, {revision: revisionOuverture});
         if (demande !== lectureNote) return;
         if (resultat === "suivi_enregistre") dialogNote.close();
         else $("etat-note").textContent = t(resultat);
@@ -287,6 +301,21 @@ $("reprendre-suivi").onclick = async () => {
   }
 };
 
+function memesChamps(a = {}, b = {}) {
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])]
+    .every(cle => (a[cle] ?? "") === (b[cle] ?? ""));
+}
+
+function memesOriginaux(a, b) {
+  return a.fiches === b.fiches && a.statuts === b.statuts && memesChamps(a.positions, b.positions);
+}
+
+function memesFiches(a, b) {
+  const x = new Set(a.statuts ?? []), y = new Set(b.statuts ?? []);
+  return x.size === y.size && [...x].every(v => y.has(v)) &&
+    memesChamps(a.champs, b.champs) && memesChamps(a.motifs, b.motifs);
+}
+
 $("confirmer-suivi").onclick = async () => {
   const generation = calcul;
   const fiches = $("fichier-fiches").files[0], statuts = $("fichier-statuts").files[0];
@@ -299,12 +328,13 @@ $("confirmer-suivi").onclick = async () => {
     const r = await demander("importerSuivi", {statuts: octets[0], fiches: octets[1]});
     if (generation !== calcul) return;
     if (r.erreur || !Object.keys(r.fiches).length) return messageSuivi("suivi_refus");
+    if (!r.originaux) return messageSuivi("suivi_import_conflit");
     const resultat = await modifierSuivi(existantes => {
       for (const [cle, valeur] of Object.entries(r.fiches)) {
-        if (existantes[cle] && JSON.stringify(existantes[cle]) !== JSON.stringify(valeur)) return undefined;
+        if (existantes[cle] && !memesFiches(existantes[cle], valeur)) return undefined;
       }
       return {...existantes, ...r.fiches};
-    }, r.originaux);
+    }, {originaux: r.originaux, revision: profilSuivi?.revision});
     if (resultat !== "interrompu")
       messageSuivi(resultat === "note_conflit" ? "suivi_import_conflit" : resultat);
   } catch {
@@ -339,7 +369,7 @@ function demander(action, donnees = {}) {
   return new Promise(ok => attente.set(id, ok));
 }
 
-const occuper = oui => ["fichier", "ouvrir-fichier", "demo", "masquer", "langue", "recherche"].forEach(i => $(i).disabled = oui);
+const occuper = oui => ["fichier", "ouvrir-fichier", "demo", "masquer", "langue", "recherche", "restaurer-v3", "activer-v3"].forEach(i => $(i).disabled = oui);
 
 function viderRecherche() {
   saisie++;
@@ -362,6 +392,8 @@ function invalider() {
   $("ouvrir-suivi").hidden = true;
   calcul++;
   page = null;
+  pageV3 = false;
+  $("activer-v3").hidden = true;
   $("enregistrer").hidden = true;
   $("vue").classList.remove("visible");
   versDisque({page: ""});
@@ -377,6 +409,8 @@ function effacer() {
 function quitterArbre() {
   occuper(true);
   fichierActuel = null;
+  v3 = false;
+  brouillonV3 = false;
   effacer();
   $("centre").hidden = true;
   document.body.classList.remove("disque-actif", "choisir-centre");
@@ -406,7 +440,7 @@ async function dessiner() {
   const demande = calcul;
   occuper(true);
   dire("calcul");
-  const r = await demander("disque", { centre, langue: $("langue").value, montrer: !$("masquer").checked, suivi: Boolean(memoire) });
+  const r = await demander("disque", { centre, langue: $("langue").value, montrer: !$("masquer").checked, suivi: Boolean(memoire), v3 });
   if (demande !== calcul) return;
   occuper(false);
   if (r.erreur) return dire(r.erreur);
@@ -427,16 +461,82 @@ async function dessiner() {
   document.body.classList.add("disque-actif");
   const indexes = suivi ? Object.fromEntries(Object.entries(suivi.personnes).map(([i, cle]) => [cle, Number(i)])) : {};
   const positions = suivi ? Object.fromEntries(Object.entries(suivi.positions).map(([s, cle]) => [s, indexes[cle]])) : {};
-  versDisque({page, langue: $("langue").value, positions,
+  pageV3 = typeof r.pageV3 === "string";
+  $("activer-v3").hidden = pageV3 || $("masquer").checked;
+  versDisque({page: r.pageV3 ?? page, langue: $("langue").value, positions,
     note: suivi ? t("note_titre") : null, priorites: suivi ? prioritesDisque() : null});
   $("enregistrer").hidden = false;
   dire("affiche", { total: r.ancetres });
   $("accueil").scrollIntoView({ block: "start" });
 }
 
+$("activer-v3").onclick = async () => {
+  if (!centre || $("masquer").checked) return;
+  const demande = calcul;
+  occuper(true);
+  try {
+    const r = await demander("activerV3", {centre});
+    if (demande !== calcul) return;
+    if (r.erreur) { dire("carnet_v3_refus"); return; }
+    centre = r.centre;
+    v3 = true;
+    dessiner();
+  } finally {
+    if (demande === calcul) occuper(false);
+  }
+};
+
+$("restaurer-v3").onclick = () => $("archive-v3").click();
+$("archive-v3").onchange = async () => {
+  const fichier = $("archive-v3").files[0];
+  $("archive-v3").value = "";
+  if (!fichier || (brouillonV3 && !window.confirm(t("brouillon_v3")))) return;
+  if (fichier.size > 72 * 1024 ** 2) { dire("carnet_v3_refus"); return; }
+  occuper(true);
+  const demande = calcul;
+  try {
+    const octets = new Uint8Array(await fichier.arrayBuffer());
+    if (demande !== calcul) return;
+    const r = await demander("restaurerV3", {octets});
+    if (demande !== calcul) return;
+    if (r.erreur) { dire("carnet_v3_refus"); return; }
+    centre = r.centre;
+    v3 = true;
+    brouillonV3 = false;
+    fichierFictif = false;
+    fichierActuel = null;
+    $("centre").hidden = false;
+    dessiner();
+  } finally {
+    if (demande === calcul) occuper(false);
+  }
+};
+
+addEventListener("message", async e => {
+  const m = e.data;
+  if (!pageV3 || $("masquer").checked || e.source !== $("vue").contentWindow || e.origin !== "null" ||
+      m?.type !== "ancestorscope-v3-demande" || m.generation !== calcul ||
+      !Number.isSafeInteger(m.id) || typeof m.requete !== "string" || m.requete.length > 28_000_000) return;
+  const r = await demander("agirV3", {requete: m.requete});
+  if (m.generation !== calcul || !pageV3) return;
+  if (!r.code && !r.erreur) {
+    try {
+      const action = JSON.parse(m.requete).action;
+      if (["modifier", "ajouter", "portrait", "sauver_recherche", "confirmer_reexport", "confirmer_note_externe"].includes(action))
+        brouillonV3 = true;
+      // Le navigateur ne confirme pas l’enregistrement du téléchargement.
+    } catch {}
+  }
+  versDisque({v3: {id: m.id, r}});
+  if (r.reouvrir_web) {
+    centre = r.centre;
+    dessiner();
+  }
+});
+
 $("ouvrir-fichier").onclick = () => $("fichier").click();
 async function ouvrirFichier(fichier, memoriser) {
-  if (!fichier) return;
+  if (!fichier || (brouillonV3 && !window.confirm(t("brouillon_v3")))) return;
   const arbre = quitterArbre();
   $("rouvrir").disabled = true;
   try {
@@ -459,9 +559,18 @@ $("fichier").onchange = () => {
 $("rouvrir").onclick = () => ouvrirFichier(fichierRetenu, false);
 
 // Retour à l’accueil, pour ouvrir un autre fichier : la page repart de zéro.
-$("accueil").onclick = () => location.reload();
+$("accueil").onclick = () => {
+  if (!brouillonV3 || window.confirm(t("brouillon_v3"))) {
+    brouillonV3 = false;
+    location.reload();
+  }
+};
+addEventListener("beforeunload", e => {
+  if (brouillonV3) { e.preventDefault(); e.returnValue = ""; }
+});
 
 $("demo").onclick = async () => {
+  if (brouillonV3 && !window.confirm(t("brouillon_v3"))) return;
   if (!await ouvrir(exemple, null, true)) return;
   const arbre = calcul;
   // Centre fictif choisi directement : la démonstration reste possible avec le masquage.

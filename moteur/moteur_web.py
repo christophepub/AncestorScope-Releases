@@ -1,5 +1,5 @@
 """Adaptateur du prototype Web : entrées et sorties seulement, tous les calculs restent dans disque.py."""
-import base64, hashlib, json, pathlib, re
+import base64, hashlib, json, pathlib, re, shutil, sys, tempfile
 
 import carnet
 
@@ -12,6 +12,83 @@ identites = None
 refs = []
 contexte_suivi = None
 historique = disque.charger_historique()
+v3_source = None
+v3_service = None
+v3_racines = None
+
+
+def modules_v3():
+    chemin = pathlib.Path(__file__).resolve().parent / "prototypes"
+    for branche in ("v3-lecture", "v3-disque"):
+        chemin_branche = str(chemin / branche)
+        if chemin_branche not in sys.path:
+            sys.path.insert(0, chemin_branche)
+    import production
+    from dossier import restaurer
+    from service_local import Service
+    return production, restaurer, Service
+
+
+def emplacement_v3():
+    return pathlib.Path(tempfile.mkdtemp(prefix="ancestorscope-web-"))
+
+
+def activer_v3(centre):
+    global v3_service, v3_racines
+    if v3_service:
+        return json.dumps({"centre": v3_service.centres[0]})
+    if v3_source is None or centre not in personnes:
+        return json.dumps({"erreur": "vide"})
+    production, _, Service = modules_v3()
+    emplacement = emplacement_v3()
+    try:
+        source = emplacement / "initial.ged"
+        source.write_bytes(v3_source)
+        carnet = production.initialiser(emplacement / "carnet", source, [centre])[0]
+        nouveau = Service(carnet, emplacement, web=True)
+        source.unlink()
+    except Exception:
+        shutil.rmtree(emplacement, ignore_errors=True)
+        raise
+    v3_service, v3_racines = nouveau, emplacement
+    return json.dumps({"centre": centre})
+
+
+def restaurer_v3(octets):
+    global v3_service, v3_racines
+    production, restaurer, Service = modules_v3()
+    emplacement = emplacement_v3()
+    try:
+        brut = bytes(octets.to_py() if hasattr(octets, "to_py") else octets)
+        carnet = restaurer(emplacement / "carnet", brut, prive=True)
+        _, _, ged, _ = production.ouvrir(carnet.racine)
+        nouveau = Service(carnet, emplacement, web=True)
+    except Exception:
+        shutil.rmtree(emplacement, ignore_errors=True)
+        raise
+    ouvrir(ged)
+    v3_service, v3_racines = nouveau, emplacement
+    return json.dumps({"centre": nouveau.centres[0]})
+
+
+def agir_v3(requete):
+    global v3_service, personnes, masquees, en_vie
+    if v3_service is None or not isinstance(requete, str) or len(requete) > 28_000_000:
+        return json.dumps({"code": "operation_refusee"})
+    try:
+        ret = v3_service.agir(json.loads(requete))
+        if v3_service.suivant:
+            v3_service = v3_service.suivant
+            personnes = v3_service.personnes
+            masquees, en_vie = disque.exposes(personnes, False)
+            ret["centre"] = v3_service.centres[0]
+        return json.dumps(ret, ensure_ascii=False)
+    except Exception as e:
+        code = str(e)
+        if not re.fullmatch(r"[a-z][a-z0-9_]{0,79}", code):
+            code = "operation_refusee"
+        return json.dumps({"code": code})
+
 
 
 def langues_disponibles():
@@ -22,12 +99,18 @@ def langues_disponibles():
 def ouvrir(octets, modification=None, fictif=False):
     """Lit un GEDCOM depuis la mémoire. Le nom du fichier choisi n'est jamais transmis ici."""
     global personnes, masquees, en_vie, date_gedcom, demo, identites, refs, contexte_suivi
+    global v3_source, v3_service, v3_racines
+    v3_source, v3_service = None, None
+    if v3_racines is not None:
+        shutil.rmtree(v3_racines, ignore_errors=True)
+        v3_racines = None
     identites, refs, contexte_suivi = None, [], None
     personnes, masquees, en_vie = {}, {}, set()
     date_gedcom, demo = disque.horodatage_gedcom(modification), bool(fictif)
     f = pathlib.Path("/tmp/arbre.ged")
     f.parent.mkdir(exist_ok=True)
-    f.write_bytes(bytes(octets.to_py() if hasattr(octets, "to_py") else octets))
+    brut = bytes(octets.to_py() if hasattr(octets, "to_py") else octets)
+    f.write_bytes(brut)
     try:
         personnes = disque.lire_gedcom(f)
     except disque.Illisible as e:
@@ -36,6 +119,7 @@ def ouvrir(octets, modification=None, fictif=False):
         f.unlink()
     # Masqués : les vivants et les fiches restreintes, comme sur le disque.
     masquees, en_vie = disque.exposes(personnes, False)
+    v3_source = brut if personnes else None
     return json.dumps({"total": len(personnes)} if personnes else {"erreur": "vide"})
 
 
@@ -52,7 +136,7 @@ def chercher(question, montrer):
     return json.dumps(trouves, ensure_ascii=False)
 
 
-def construire_disque(centre, langue, montrer, suivi=False):
+def construire_disque(centre, langue, montrer, suivi=False, v3=False):
     global refs, contexte_suivi
     contexte_suivi = None
     refs = list(personnes) if montrer else []
@@ -66,7 +150,11 @@ def construire_disque(centre, langue, montrer, suivi=False):
     page, ancetres = disque.construire(personnes, [centre], montrer, "", langue, ["fr"], historique, suivi=exemple,
                                          demo=demo, carnet_page=False, date_gedcom=date_gedcom)
     resultat = {"page": page, "ancetres": ancetres}
-    if suivi and montrer:
+    if v3 and montrer and v3_service and centre in v3_service.centres:
+        from construire import greffer
+        resultat["pageV3"] = greffer(personnes, [centre], montrer, v3_service.configuration,
+                                      v3_service.local, langue=langue, page=page).decode("utf-8")
+    if suivi and montrer and not (v3 and "pageV3" in resultat):
         rang = {ref: i for i, ref in enumerate(refs)}
         positions = disque.positions(personnes, centre)
         cles = {str(rang[ref]): cle for ref in set(positions.values()) if (cle := cle_note(rang[ref]))}
