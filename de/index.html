@@ -22,7 +22,7 @@
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="AncestorScope — Interactive ancestor wheel with a fictional family tree">
-<link rel="stylesheet" href="../app.css?v=v2-accueil-1">
+<link rel="stylesheet" href="../app.css?v=maquette-2">
 <link rel="icon" type="image/png" sizes="128x128" href="../logo.png">
 </head>
 <body>
@@ -32,7 +32,6 @@
 </header>
 <main>
 <section class="accueil">
-  <small data-t="prototype">Pilotversion</small>
   <h1 data-t="titre">Entdecken Sie Ihren Stammbaum</h1>
   <p data-t="accroche">Öffnen Sie Ihre GEDCOM-Datei, sehen Sie Ihre Vorfahren auf einer einzigen Ahnenscheibe und drucken Sie sie aus. Ihre Dateien bleiben auf Ihrem Gerät.</p>
   <div class="actions">
@@ -61,6 +60,7 @@
   <button id="enregistrer" data-t="enregistrer" hidden>Ahnenscheibe speichern (HTML)</button>
   <button id="ouvrir-suivi" data-t="fichiers_suivi" hidden>Forschungsdateien</button>
 </div>
+<button id="accueil" data-t="accueil">← Startseite · GEDCOM öffnen</button>
 <iframe id="vue" src="../vue.html?v=v2-suivi-1" sandbox="allow-scripts allow-downloads allow-modals" title="Disque / Disc"></iframe>
 <dialog id="dialog-note" aria-labelledby="titre-note">
   <h2 id="titre-note"></h2>
@@ -93,19 +93,19 @@
   <button id="fermer-suivi" data-t="fermer_note">Schließen</button>
 </dialog>
 <section class="vitrine">
-  <div class="atouts">
-    <article><h2 data-t="atout1_titre">Ihre Daten bleiben bei Ihnen</h2><p data-t="atout1_texte">Ihre GEDCOM-Datei und Ihre Notizen werden nicht an unsere Server gesendet. Eine gespeicherte GEDCOM-Kopie bleibt in diesem Browser.</p></article>
-    <article><h2 data-t="atout2_titre">Ohne Konto und Installation</h2><p data-t="atout2_texte">Seite öffnen, Datei auswählen und dann die Person für die Mitte wählen.</p></article>
-  </div>
   <h2 data-t="etapes_titre">In drei Schritten</h2>
   <ol>
     <li data-t="etape1">Exportieren Sie Ihren Stammbaum als GEDCOM-Datei aus Ihrer Genealogie-Software.</li>
     <li data-t="etape2">Öffnen Sie die Datei hier.</li>
     <li data-t="etape3">Zeigen Sie Ihre Vorfahren an, suchen Sie nach einem Namen, machen Sie Forschungsnotizen und drucken oder exportieren Sie die Ahnenscheibe.</li>
   </ol>
+  <div class="atouts">
+    <article><h2 data-t="atout1_titre">Ihre Daten bleiben bei Ihnen</h2><p data-t="atout1_texte">Ihre GEDCOM-Datei und Ihre Notizen werden nicht an unsere Server gesendet. Eine gespeicherte GEDCOM-Kopie bleibt in diesem Browser.</p></article>
+    <article><h2 data-t="atout2_titre">Ohne Konto und Installation</h2><p data-t="atout2_texte">Seite öffnen, Datei auswählen und dann die Person für die Mitte wählen.</p></article>
+  </div>
 </section>
 </main>
 <section id="carnet-impression" hidden></section>
-<script src="../app.js?v=v2-accueil-1" type="module"></script>
+<script src="../app.js?v=maquette-1" type="module"></script>
 </body>
 </html>

@@ -22,7 +22,7 @@
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="AncestorScope — Interactive ancestor wheel with a fictional family tree">
-<link rel="stylesheet" href="app.css?v=v2-accueil-1">
+<link rel="stylesheet" href="app.css?v=maquette-2">
 <link rel="icon" type="image/png" sizes="128x128" href="logo.png">
 </head>
 <body>
@@ -32,7 +32,6 @@
 </header>
 <main>
 <section class="accueil">
-  <small data-t="prototype">Page pilote</small>
   <h1 data-t="titre">Explorez votre arbre</h1>
   <p data-t="accroche">Ouvrez votre GEDCOM, voyez vos ancêtres sur un seul disque et imprimez-le. Vos fichiers restent sur votre ordinateur.</p>
   <div class="actions">
@@ -61,6 +60,7 @@
   <button id="enregistrer" data-t="enregistrer" hidden></button>
   <button id="ouvrir-suivi" data-t="fichiers_suivi" hidden></button>
 </div>
+<button id="accueil" data-t="accueil">← Accueil</button>
 <iframe id="vue" src="vue.html?v=v2-suivi-1" sandbox="allow-scripts allow-downloads allow-modals" title="Disque / Disc"></iframe>
 <dialog id="dialog-note" aria-labelledby="titre-note">
   <h2 id="titre-note"></h2>
@@ -93,19 +93,19 @@
   <button id="fermer-suivi" data-t="fermer_note"></button>
 </dialog>
 <section class="vitrine">
-  <div class="atouts">
-    <article><h2 data-t="atout1_titre">Vos données restent chez vous</h2><p data-t="atout1_texte">Votre GEDCOM et vos notes ne sont pas envoyés à nos serveurs. Si vous gardez une copie du GEDCOM, elle reste dans ce navigateur.</p></article>
-    <article><h2 data-t="atout2_titre">Ni compte, ni installation</h2><p data-t="atout2_texte">Ouvrez la page, choisissez votre fichier, puis la personne à placer au centre.</p></article>
-  </div>
   <h2 data-t="etapes_titre">En trois étapes</h2>
   <ol>
     <li data-t="etape1">Exportez votre arbre au format GEDCOM depuis votre logiciel de généalogie.</li>
     <li data-t="etape2">Ouvrez ce fichier ici.</li>
     <li data-t="etape3">Visualisez vos ancêtres, cherchez un nom, prenez des notes sur vos recherches, imprimez ou exportez le disque.</li>
   </ol>
+  <div class="atouts">
+    <article><h2 data-t="atout1_titre">Vos données restent chez vous</h2><p data-t="atout1_texte">Votre GEDCOM et vos notes ne sont pas envoyés à nos serveurs. Si vous gardez une copie du GEDCOM, elle reste dans ce navigateur.</p></article>
+    <article><h2 data-t="atout2_titre">Ni compte, ni installation</h2><p data-t="atout2_texte">Ouvrez la page, choisissez votre fichier, puis la personne à placer au centre.</p></article>
+  </div>
 </section>
 </main>
 <section id="carnet-impression" hidden></section>
-<script src="app.js?v=v2-accueil-1" type="module"></script>
+<script src="app.js?v=maquette-1" type="module"></script>
 </body>
 </html>

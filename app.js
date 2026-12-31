@@ -323,7 +323,7 @@ function languesDisponibles(installees) {
   selecteur.value = [preference, "en", "fr", ...choix].find(code => choix.includes(code));
 }
 
-const dire = (cle, valeurs) => { etat = [cle, valeurs]; $("etat").textContent = t(cle, valeurs); };
+const dire = (cle, valeurs) => { etat = [cle, valeurs]; $("etat").textContent = t(cle, valeurs); $("etat").classList.toggle("discret", cle === "pret"); };
 
 function traduire() {
   document.documentElement.lang = $("langue").value;
@@ -431,7 +431,7 @@ async function dessiner() {
     note: suivi ? t("note_titre") : null, priorites: suivi ? prioritesDisque() : null});
   $("enregistrer").hidden = false;
   dire("affiche", { total: r.ancetres });
-  $("vue").scrollIntoView({ block: "nearest" });
+  $("accueil").scrollIntoView({ block: "start" });
 }
 
 $("ouvrir-fichier").onclick = () => $("fichier").click();
@@ -457,6 +457,9 @@ $("fichier").onchange = () => {
   ouvrirFichier(fichier, true);
 };
 $("rouvrir").onclick = () => ouvrirFichier(fichierRetenu, false);
+
+// Retour à l’accueil, pour ouvrir un autre fichier : la page repart de zéro.
+$("accueil").onclick = () => location.reload();
 
 $("demo").onclick = async () => {
   if (!await ouvrir(exemple, null, true)) return;

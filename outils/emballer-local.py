@@ -138,8 +138,6 @@ async function moduleEmbarque(nom) {
     page, compte = re.subn(r"<title>[^<]*</title>", "<title>AncestorScope · Version locale</title>", page)
     if compte != 1:
         raise ValueError("Titre attendu")
-    page = remplacer(page, '<small data-t="prototype">Page pilote</small>',
-                     '<small data-t="prototype">Version locale</small>')
     page = re.sub(r'^<link rel="(?:canonical|alternate)"[^>]*>\n', "", page, flags=re.MULTILINE)
     page, compte = re.subn(r'<p data-t="accroche">[^<]*</p>',
                            '<p data-t="confidentialite">Ce disque fonctionne hors ligne. Votre GEDCOM reste sur votre ordinateur.</p>',

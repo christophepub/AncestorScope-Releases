@@ -58,7 +58,12 @@ def construire_disque(centre, langue, montrer, suivi=False):
     refs = list(personnes) if montrer else []
     disque.LANGUE = langue
     # Périmètre du prototype : le disque seul. Ni carnet, ni sources, ni constats de cohérence.
-    page, ancetres = disque.construire(personnes, [centre], montrer, "", langue, ["fr"], historique,
+    # Démonstration : deux branches arrêtées marquées « recherche prioritaire », pour montrer le filtre.
+    exemple = None
+    if demo:
+        arretees = sorted(s for s, p in disque.positions(personnes, centre).items() if s >= 64 and not personnes[p]["parents"])
+        exemple = {centre: ({s: {"priority"} for s in arretees[2:4]}, {})}
+    page, ancetres = disque.construire(personnes, [centre], montrer, "", langue, ["fr"], historique, suivi=exemple,
                                          demo=demo, carnet_page=False, date_gedcom=date_gedcom)
     resultat = {"page": page, "ancetres": ancetres}
     if suivi and montrer:

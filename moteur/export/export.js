@@ -122,10 +122,10 @@ function dessiner(o){
 
  // En-tête (titre, contexte) et légende.
  const u=Math.max(.6,Math.min(utile.w/190,utile.h/277)),tTitre=6*u,tInfo=2.9*u;
- const titre=o.titre.trim()||t("disk_title",{n:G+1});
+ const titre=o.titre.trim()||t("disk_title",{n:G}).toLocaleUpperCase();
  const centre=libre(CASE.get(1)),nomBranche=branche?libre(CASE.get(branche)):"";
  const vueTexte=o.vue==="cadree"?t("x_view_framed"):!branche?t("x_view_full"):nomBranche?t("x_view_branch",{n:branche,name:nomBranche}):t("x_view_branch_unnamed",{n:branche});
- const contexte=[...(centre?[t("x_center",{name:centre})]:[]),t("x_generations",{n:G+1}),vueTexte,...(D?[t("x_grouped")]:[]),...etat.filtres];
+ const contexte=[...(centre?[t("x_center",{name:centre})]:[]),t("x_generations",{n:G}),vueTexte,...(D?[t("x_grouped")]:[]),...etat.filtres];
  const couper=(s,taille,max)=>{const l=[];let c="";for(const m of s.split(/\s+/)){const e=c?c+" "+m:m;if(c&&largeur(e,taille)>max){l.push(c);c=m}else c=e}if(c)l.push(c);
   return l.map(v=>{if(largeur(v,taille)<=max)return v;while(v.length>1&&largeur(v+"…",taille)>max)v=v.slice(0,-1);return v+"…"})};
  const entete=[...couper(titre,tTitre,utile.w).map(s=>[s,tTitre,T.encre]),...couper(contexte.join(" · "),tInfo,utile.w).map(s=>[s,tInfo,T.doux])];
@@ -452,7 +452,7 @@ const champ=([k,cle,type])=>{const v=DEFAUTS[k];const e=type==="case"?`<input ty
  return`<label data-champ="${k}"><span data-i18n="${cle}"></span> ${e}</label>`};
 document.body.insertAdjacentHTML("beforeend",`<dialog id="exporter" aria-labelledby="x-h"><form id="x-reglages"><h3 id="x-h" data-i18n="x_dialog"></h3>${champs.map(champ).join("")}<p class="d" data-i18n="x_free_text_warning"></p></form>
 <div id="x-droite"><div id="x-apercu"></div><div id="x-infos" role="status"></div><div><button id="x-pdf" data-i18n="x_pdf"></button> <button id="x-svg" data-i18n="x_svg"></button> <button id="x-imprimer" data-i18n="x_print"></button> <button id="x-fermer" data-i18n="close"></button></div></div></dialog><div id="impression"></div>`);
-document.querySelector("#bandeau .signaler").insertAdjacentHTML("beforebegin",`<button id="x-ouvrir" data-i18n="x_open"></button>`);
+document.querySelector("#aide").insertAdjacentHTML("beforebegin",`<button id="x-ouvrir" data-i18n="x_open"></button>`);
 const boite=$("exporter"),formulaire=$("x-reglages"),el=k=>formulaire.elements[k];
 const reglages=()=>Object.fromEntries(champs.map(([k,,type])=>[k,type==="case"?el(k).checked:el(k).value]));
 let courant=null,urls=[],attente=0;
