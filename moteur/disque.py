@@ -12,7 +12,6 @@ import base64, contextlib, datetime, hashlib, html, io, json, pathlib, re, sys, 
 from notes_obsidian import Refus, alias, analyser_fiches, decouper, lignes_statuts, motif_de, valeur_de
 
 ICI = pathlib.Path(__file__).resolve().parent
-AN = datetime.date.today().year
 for flux in (sys.stdout, sys.stderr):
     if hasattr(flux, "reconfigure"):
         flux.reconfigure(errors="replace")
@@ -470,21 +469,9 @@ def bornes(date):
 
 
 def vivants(personnes):
-    """Vivant = aucun décès noté et rien n'indique une naissance ancienne (la personne ou ses descendants)."""
-    au_plus = {i: annee(p.get("nDATE")) for i, p in personnes.items()}
-    for _ in range(40):
-        change = False
-        for i, p in personnes.items():
-            if au_plus[i] is None:
-                continue
-            for q in p["parents"]:
-                borne = au_plus[i] - 15
-                if au_plus[q] is None or borne < au_plus[q]:
-                    if annee(personnes[q].get("nDATE")) is None:
-                        au_plus[q], change = borne, True
-        if not change:
-            break
-    return {i for i, p in personnes.items() if not p.get("mort") and not (au_plus[i] is not None and au_plus[i] < AN - 105)}
+    """Vivant = aucun décès ni inhumation noté dans le GEDCOM. Jamais deviné d'après les dates (MyHeritage
+    marque les décédés ; les autres sont vivants par défaut)."""
+    return {i for i, p in personnes.items() if not p.get("mort")}
 
 
 def sans_accents(t):

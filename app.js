@@ -285,7 +285,12 @@ $("enregistrer").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
-textes = await (await fetch(base + "textes.json")).json();
+try {
+  textes = await (await fetch(base + "textes.json")).json();
+} catch (erreur) {
+  $("etat").textContent = "Chargement impossible : rechargez la page. / Loading failed: please reload.";
+  throw erreur;
+}
 languesDisponibles(["fr", "en", languePage]);
 traduire();
 try {

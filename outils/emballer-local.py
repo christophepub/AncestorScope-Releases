@@ -123,7 +123,7 @@ async function moduleEmbarque(nom) {
     # Empêche les données embarquées de fermer l'élément script.
     app = re.sub(r"</script", r"<\\/script", app, flags=re.IGNORECASE)
     page = lire("index.html")
-    # Le fichier autonome possède sa propre politique. Aucun accès réseau ni balise de mesure.
+    # Le fichier autonome possède sa propre politique. Aucun accès réseau.
     politique = (
         "default-src 'none'; script-src 'unsafe-inline' blob: data: 'wasm-unsafe-eval'; "
         "worker-src blob: data:; connect-src 'none'; frame-src 'self' about: blob:; "
@@ -141,10 +141,6 @@ async function moduleEmbarque(nom) {
     page = remplacer(page, '<small data-t="prototype">Page pilote</small>',
                      '<small data-t="prototype">Version locale</small>')
     page = re.sub(r'^<link rel="(?:canonical|alternate)"[^>]*>\n', "", page, flags=re.MULTILINE)
-    page = re.sub(
-        r'^<script type="module" src="https://static\.cloudflareinsights\.com/beacon\.min\.js"[^>]*></script>\n',
-        "", page, flags=re.MULTILINE,
-    )
     page = remplacer(
         page, '<p data-t="confidentialite">Votre GEDCOM reste sur votre ordinateur. Sans installation ni compte.</p>',
         '<p data-t="confidentialite">Ce disque fonctionne hors ligne. Votre GEDCOM reste sur votre ordinateur.</p>',
