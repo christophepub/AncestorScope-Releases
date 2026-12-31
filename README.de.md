@@ -6,8 +6,9 @@
 
 Entdecken Sie Ihre Vorfahren aus einem GEDCOM-Export. Wechseln Sie die Ausgangsperson, finden Sie offene Zweige und sehen Sie, wer zu einer bestimmten Zeit und in den damaligen Gebieten lebte.
 
-1. **Online** · Öffnen Sie [AncestorScope](https://ancestorscope.com/). Wählen Sie **Mit einem fiktiven Stammbaum ausprobieren** oder **Meine GEDCOM-Datei öffnen**. Die Datei bleibt auf Ihrem Gerät. Sie benötigen weder eine Installation noch ein Konto.
-2. **Offline auf Mac oder Windows** · Laden Sie [AncestorScope-local.html](https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-6/AncestorScope-local.html) herunter und doppelklicken Sie auf die Datei, um sie im Browser zu öffnen.
+**Online** · Öffnen Sie [AncestorScope](https://ancestorscope.com/). Wählen Sie **Mit einem fiktiven Stammbaum ausprobieren** oder **Meine GEDCOM-Datei öffnen**. Die Datei bleibt auf Ihrem Gerät. Sie benötigen weder eine Installation noch ein Konto.
+
+Ihr Browser liest die GEDCOM-Datei auf Ihrem Gerät und speichert Ihre Notizen dort. Weder die Datei noch die Notizen werden an den Server gesendet.
 
 [Erste Schritte](GUIDE.de.md) · [Fortgeschrittener Modus mit Python](GUIDE.de.md#fortgeschrittener-modus-mit-python)
 

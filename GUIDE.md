@@ -4,8 +4,9 @@
 
 ## Première visite
 
-1. **En ligne** · Ouvrez [AncestorScope](https://ancestorscope.com/). Choisissez **Essayer avec un arbre fictif** ou **Ouvrir mon GEDCOM**. Votre GEDCOM reste sur votre ordinateur. Le site s’utilise sans installation et sans compte.
-2. **Hors ligne sur Mac ou Windows** · Téléchargez [AncestorScope-local.html](https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-6/AncestorScope-local.html) et double-cliquez sur le fichier pour l’ouvrir dans votre navigateur.
+**En ligne** · Ouvrez [AncestorScope](https://ancestorscope.com/). Choisissez **Essayer avec un arbre fictif** ou **Ouvrir mon GEDCOM**. Votre GEDCOM reste sur votre ordinateur. Le site s’utilise sans installation et sans compte.
+
+Votre navigateur lit le GEDCOM sur votre ordinateur et y enregistre vos notes. Ni le fichier ni les notes ne sont envoyés au serveur.
 
 Le dépôt propose aussi un [mode avancé avec Python](#mode-avancé-avec-python).
 

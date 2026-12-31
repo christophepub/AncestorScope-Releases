@@ -6,8 +6,9 @@
 
 Explora tu ascendencia con una exportación GEDCOM. Cambia la persona central, localiza ramas pendientes y descubre quién vivía en una época determinada dentro de los territorios de entonces.
 
-1. **En línea** · Abre [AncestorScope](https://ancestorscope.com/). Elige **Probar con un árbol ficticio** o **Abrir mi archivo GEDCOM**. El archivo se queda en tu dispositivo. No necesitas instalar nada ni crear una cuenta.
-2. **Sin conexión en Mac o Windows** · Descarga [AncestorScope-local.html](https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-6/AncestorScope-local.html) y haz doble clic en el archivo para abrirlo en el navegador.
+**En línea** · Abre [AncestorScope](https://ancestorscope.com/). Elige **Probar con un árbol ficticio** o **Abrir mi archivo GEDCOM**. El archivo se queda en tu dispositivo. No necesitas instalar nada ni crear una cuenta.
+
+Tu navegador lee el GEDCOM en tu dispositivo y guarda allí tus notas. Ni el archivo ni las notas se envían al servidor.
 
 [Primeros pasos](GUIDE.es.md) · [Modo avanzado con Python](GUIDE.es.md#modo-avanzado-con-python)
 

@@ -4,8 +4,9 @@
 
 ## First visit
 
-1. **Online** · Open [AncestorScope](https://ancestorscope.com/). Select **Try a fictional tree** or **Open my GEDCOM**. Your GEDCOM stays on your computer. No installation or account is required.
-2. **Offline on Mac or Windows** · Download [AncestorScope-local.html](https://github.com/christophepub/AncestorScope-Releases/releases/download/pilote-hors-ligne-6/AncestorScope-local.html) and double-click the file to open it in your browser.
+**Online** · Open [AncestorScope](https://ancestorscope.com/). Select **Try a fictional tree** or **Open my GEDCOM**. Your GEDCOM stays on your computer. No installation or account is required.
+
+Your browser reads the GEDCOM on your device and stores your notes there. Neither the file nor the notes are sent to the server.
 
 The repository also includes an [advanced mode with Python](#advanced-mode-with-python).
 
