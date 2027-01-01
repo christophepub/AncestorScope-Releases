@@ -59,7 +59,7 @@ const N=/*DONNEES*/[];
 const I18N=/*I18N*/{},HISTOIRE=/*CATALOGUES*/{},CONFIG=/*CONFIG*/{},REF="fr",RENDUS=[];
 let LANG=Object.hasOwn(I18N,document.documentElement.lang)?document.documentElement.lang:CONFIG.lang,draw,reset,groupee=()=>false,disposition,numeroRecherche=()=>"",cheminsFiche=()=>"",sosaPoint=()=>0,vueExport,viderDisposition,enVueMasquee=f=>f();
 // Points d'accroche du service local de modification ; sans effet dans une page enregistrée.
-let apresFiche=()=>{},notesDe=()=>null,majStatuts=()=>{};
+let STYLE_CASE=(sosas,s,defaut)=>defaut,STYLE_FOND=null,STYLE_ID="nuit",apresFiche=()=>{},notesDe=()=>null,majStatuts=()=>{};
 // Traduction : langue courante, sinon français (référence). Pluriels selon les règles de la langue.
 const ui=k=>I18N[LANG].ui[k]??I18N[REF].ui[k];
 const nombre=v=>v.toLocaleString(I18N[LANG].meta.locale);
@@ -263,7 +263,7 @@ const fond=document.createElement("canvas");fond.id="etoiles";document.body.prep
 for(const [h,v] of [["left","top"],["right","top"],["left","bottom"],["right","bottom"]]){const d=document.createElement("div");d.className="coin";d.style[h]=d.style[v]="10px";
  d.style["border"+(h==="left"?"Right":"Left")]="0";d.style["border"+(v==="top"?"Bottom":"Top")]="0";document.body.append(d)}
 let taille_fond="";
-function etoiles(){if(taille_fond===W+"x"+H)return;taille_fond=W+"x"+H;fond.width=W;fond.height=H;const k=fond.getContext("2d");let g=7;const alea=()=>(g=g*16807%2147483647)/2147483647;
+function etoiles(){const cle=W+"x"+H+STYLE_ID;if(taille_fond===cle)return;taille_fond=cle;fond.width=W;fond.height=H;const k=fond.getContext("2d");if(STYLE_FOND)return STYLE_FOND(k,W,H);let g=7;const alea=()=>(g=g*16807%2147483647)/2147483647;
  for(const [x0,y0,r,c] of [[W*.4,H*.5,Math.max(W,H)*.55,"#0c2450"],[W*.12,H*.18,W*.3,"#1b1447"],[W*.9,H*.85,W*.3,"#06303f"]]){const d=k.createRadialGradient(x0,y0,0,x0,y0,r);d.addColorStop(0,c);d.addColorStop(1,"transparent");k.fillStyle=d;k.fillRect(0,0,W,H)}
  for(let i=0;i<W*H/2000;i++){k.fillStyle=`rgba(200,230,255,${.08+alea()*.5})`;k.fillRect(alea()*W,alea()*H,alea()<.04?2:1,1)}}
 const FILTRE=new Set();let att=1;
@@ -670,7 +670,7 @@ draw=function(){etoiles();const r=devicePixelRatio||1;x.setTransform(r,0,0,r,0,0
   att=k===cible||!actif()||retenus.length?1:contexte?.28:.13;x.globalAlpha=att;
   if(vide){x.fillStyle="#4a68b066";x.fill();trait("#8fb0f0",.9,1);continue}
   const suivi=sosas.some(q=>lignes.has(q)),marque=cle=>retenus.some(q=>enquete(q)[cle]);
-  x.fillStyle=actif()&&retenus.length?(FILTRE.has("dk")&&marque("dk")?RS:FILTRE.has("pr")&&marque("pr")?OR:CYAN)+"55":suivi?"#3a2466":contexte?"#254762":"#0a2a4a66";x.fill();
+  x.fillStyle=actif()&&retenus.length?(FILTRE.has("dk")&&marque("dk")?RS:FILTRE.has("pr")&&marque("pr")?OR:CYAN)+"55":suivi?"#3a2466":contexte?"#254762":STYLE_CASE(sosas,s,"#0a2a4a66");x.fill();
   {trait(suivi?VIOLET:CYAN,2.6,suivi?.35:.12);trait(suivi?VIOLET:TRAIT,suivi?2:.8,suivi?1:.75)}
   if(contexte&&k!==cible&&(suivi||actif()))trait("#79adbf",1.35,.85);
   if(RECHERCHE.mots.length&&retenus.length)trait("#a9bdce",2.5,1);

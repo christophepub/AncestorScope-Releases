@@ -1,4 +1,5 @@
 Ce dossier embarque Pyodide 314.0.8 (MPL-2.0), source : https://github.com/pyodide/pyodide
 qui contient CPython (licence PSF) : https://docs.python.org/3/license.html
 PyYAML 6.0.3 : licence MIT (voir moteur/yaml-LICENCE.txt).
+Polices des thèmes : SIL Open Font License 1.1 (voir moteur/export/themes/*-LICENSE.txt).
 AncestorScope : licence MIT, Christophe Acher (voir LICENSE).

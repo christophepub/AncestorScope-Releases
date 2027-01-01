@@ -395,9 +395,20 @@ addEventListener("message", e => {
   if (refs.length || registre) mediaWeb.ouvrir(refs, registre);
 });
 
+// Le cadre du disque n'a aucun stockage : la page garde pour lui le seul nom du style choisi.
+const STYLE_CONNU = /^(nuit|parchemin|bleuplan|noiror|branches|laiton|vitrail|kintsugi|comics)$/;
+let style = "";
+try { style = localStorage.getItem("ancestorscope-style") ?? ""; } catch {}
+addEventListener("message", e => {
+  if (e.source !== $("vue").contentWindow || e.origin !== "null" ||
+      e.data?.type !== "ancestorscope-style" || typeof e.data.style !== "string" || !STYLE_CONNU.test(e.data.style)) return;
+  style = e.data.style;
+  try { localStorage.setItem("ancestorscope-style", style); } catch {}
+});
+
 function versDisque(message) {
   // Le cadre sandboxé a une origine opaque. La cible est uniquement sa fenêtre.
-  $("vue").contentWindow.postMessage({type: "ancestorscope-pilote", generation: calcul, ...message}, "*");
+  $("vue").contentWindow.postMessage({type: "ancestorscope-pilote", generation: calcul, style, ...message}, "*");
 }
 
 // Dès qu'un autre disque est demandé, l'ancien n'est plus ni visible ni enregistrable.

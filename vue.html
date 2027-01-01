@@ -15,7 +15,8 @@ iframe { display: block; width: 100%; height: 100%; border: 0; background: #080f
 <script>
 const type = "ancestorscope-pilote";
 const origineParent = location.origin === "null" ? "*" : location.origin;
-let disque = document.getElementById("disque"), generation = -1, langue, note, priorites, actif = false;
+let disque = document.getElementById("disque"), generation = -1, langue, note, priorites, style, actif = false;
+const STYLE_CONNU = /^(nuit|parchemin|bleuplan|noiror|branches|laiton|vitrail|kintsugi|comics)$/;
 function envoyerNote(e) {
   if (!actif || e.source !== disque.contentWindow || e.origin !== "null" || e.data?.type !== "ancestorscope-note") return;
   parent.postMessage({type: e.data.type, generation, index: e.data.index, sosa: e.data.sosa, nom: e.data.nom}, origineParent);
@@ -29,6 +30,12 @@ addEventListener("message", e => {
     return;
   }
   parent.postMessage({type: e.data.type, generation, id: e.data.id, requete: e.data.requete}, origineParent);
+});
+addEventListener("message", e => {
+  if (!actif || e.source !== disque.contentWindow || e.origin !== "null" ||
+      e.data?.type !== "ancestorscope-style" || typeof e.data.style !== "string" || !STYLE_CONNU.test(e.data.style)) return;
+  style = e.data.style;
+  parent.postMessage({type: e.data.type, style}, origineParent);
 });
 function montageNotes(libelle, positions) {
   return `<script>
@@ -76,7 +83,7 @@ apresFiche = (s, carte) => {
 <\/script>`;
 }
 function actualiser() {
-  if (actif) disque.contentWindow.postMessage({type, langue, note, priorites}, "*");
+  if (actif) disque.contentWindow.postMessage({type, langue, note, priorites, style}, "*");
 }
 addEventListener("message", e => {
   if (e.source !== parent || e.origin !== location.origin || e.data?.type !== type) return;
@@ -87,6 +94,7 @@ addEventListener("message", e => {
     langue = m.langue;
     note = m.note;
     priorites = m.priorites;
+    if (typeof m.style === "string" && STYLE_CONNU.test(m.style)) style = m.style;
     actif = false;
     // Un nouveau document change aussi de fenêtre, afin d'écarter les anciennes navigations.
     const nouveau = disque.cloneNode(false);

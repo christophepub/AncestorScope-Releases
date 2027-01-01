@@ -1067,8 +1067,13 @@ def habiller(N, tables, avec_notes, langue, pays, historique, masque, *, date_ge
     # Impression et export : script et police embarqués, la page reste autonome. Les données échappent
     # « < » : un texte saisi ne peut pas imiter ce marqueur.
     police = base64.b64encode((ICI / "export" / "police.ttf").read_bytes()).decode("ascii")
-    script = (ICI / "export" / "export.js").read_text(encoding="utf-8")
-    page = page.replace("<!--EXPORT-->", '<script>const POLICE="' + police + '";\n' + script + "</script>", 1)
+    # Thèmes riches (#90) : polices et décors sans texte embarqués, puis leurs recettes et le moteur commun.
+    dossier = ICI / "export" / "themes"
+    coder = lambda motif: json.dumps({f.stem.removeprefix("decor-"): base64.b64encode(f.read_bytes()).decode("ascii")
+                                      for f in sorted(dossier.glob(motif))})
+    script = "".join((ICI / "export" / nom).read_text(encoding="utf-8") for nom in ("themes.js", "export.js"))
+    page = page.replace("<!--EXPORT-->", '<script>const POLICE="' + police + '",POLICES_THEMES=' + coder("*.ttf") +
+                        ",DECORS=" + coder("decor-*.jpg") + ";\n" + script + "</script>", 1)
     page = page.replace('<html lang="fr">', f'<html lang="{langue}">', 1)
     titre = LANGUES[langue]["ui"].get("page_title", LANGUES[REFERENCE]["ui"]["page_title"])
     page = page.replace("<title>Mon disque généalogique</title>", "<title>" + html.escape(titre) + "</title>", 1)
