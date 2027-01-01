@@ -22,16 +22,12 @@
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="AncestorScope — Interactive ancestor wheel with a fictional family tree">
-<link rel="stylesheet" href="../app.css?v=medias-web-3">
+<link rel="stylesheet" href="../app.css?v=carnet-1">
 <link rel="icon" type="image/png" sizes="128x128" href="../logo.png">
 </head>
 <body>
 <header>
   <span class="marque"><img src="../logo.png" alt="" width="32" height="32">AncestorScope</span>
-  <div class="connexion-carnet">
-    <button id="dossier-v3" data-t="dossier_v3" aria-describedby="aide-connexion-carnet" hidden disabled>Ligar um caderno de pesquisa existente</button>
-    <small id="aide-connexion-carnet" data-t="dossier_v3_aide">Após carregar o GEDCOM, abra o caderno Markdown para o criar no navegador.</small>
-  </div>
   <select id="langue" aria-label="Langue / Language" disabled></select>
 </header>
 <main>
@@ -41,10 +37,7 @@
   <div class="actions">
     <button id="ouvrir-fichier" class="principal" data-t="ouvrir" disabled>Abrir o meu ficheiro GEDCOM</button>
     <input id="fichier" type="file" accept=".ged,.gedcom" hidden disabled>
-    <button id="restaurer-v3" data-t="restaurer_v3" disabled>Reabrir um caderno Markdown</button>
     <input id="archive-v3" type="file" accept=".json,.zip,application/json,application/zip" hidden>
-    <button id="dossier-v3-changer" data-t="dossier_v3_changer" hidden disabled>Mudar pasta</button>
-    <button id="notes-dossier-v3" data-t="notes_dossier_v3" hidden disabled>Todas as notas</button>
     <button id="demo" data-t="demo" disabled>Experimentar com uma árvore fictícia</button>
   </div>
   <div id="memoire-locale" hidden>
@@ -66,12 +59,32 @@
   <ul id="resultats"></ul>
 </section>
 <div class="outils-disque">
+  <button id="accueil" data-t="accueil">← Início · abrir um GEDCOM</button>
+  <button id="mon-carnet" data-t="mon_carnet" hidden disabled>O meu caderno de investigação</button>
   <button id="enregistrer" data-t="enregistrer" hidden>Guardar a roda (HTML)</button>
   <button id="ouvrir-suivi" data-t="fichiers_suivi" hidden>Ficheiros de investigação</button>
-  <button id="activer-v3" data-t="activer_v3" hidden>Abrir o caderno Markdown</button>
 </div>
-<button id="accueil" data-t="accueil">← Início · abrir um GEDCOM</button>
 <iframe id="vue" src="../vue.html?v=medias-web-2" sandbox="allow-scripts allow-downloads allow-modals allow-popups" title="Disque / Disc"></iframe>
+<dialog id="dialog-carnet" aria-labelledby="titre-carnet">
+  <h2 id="titre-carnet" data-t="mon_carnet">O meu caderno de investigação</h2>
+  <p id="etat-carnet" role="status"></p>
+  <div class="choix-carnet">
+    <button id="activer-v3" class="principal" data-t="activer_v3">Criar um caderno</button>
+    <button id="restaurer-v3" data-t="restaurer_v3">Abrir um caderno existente</button>
+    <button id="notes-dossier-v3" data-t="notes_dossier_v3" hidden disabled>Todas as notas</button>
+  </div>
+  <details id="carnet-avance" hidden>
+    <summary data-t="carnet_avance">Opções avançadas</summary>
+    <button id="dossier-v3" data-t="dossier_v3" disabled>Usar uma pasta de notas existente (Obsidian, etc.)</button>
+    <button id="dossier-v3-changer" data-t="dossier_v3_changer" hidden disabled>Mudar pasta</button>
+    <p data-t="dossier_v3_aide">A pasta deve conter um caderno guardado pelo AncestorScope.</p>
+  </details>
+  <details>
+    <summary data-t="carnet_aide_titre">Ajuda</summary>
+    <p data-t="carnet_aide">O caderno guarda as suas notas e ficheiros, pessoa a pessoa. Nada é enviado para os nossos servidores. Para o conservar, escolha «Guardar o meu caderno» na ficha de uma pessoa: obtém o ficheiro carnet-ancestorscope.zip, que se reabre com «Abrir um caderno existente».</p>
+  </details>
+  <button id="fermer-carnet" data-t="fermer_note">Fechar</button>
+</dialog>
 <dialog id="index-dossier-v3" aria-labelledby="titre-index-dossier-v3">
   <h2 id="titre-index-dossier-v3" data-t="notes_dossier_v3">Todas as notas</h2>
   <button id="fermer-index-dossier-v3" data-t="fermer_note">Fechar</button>
@@ -89,7 +102,7 @@
     <textarea id="texte-note" rows="3" readonly></textarea></div>
   <label><input id="note-priorite" type="checkbox"> <span data-t="priorite">Pesquisa prioritária</span></label>
   <div id="champs-note"></div>
-  <p data-t="note_locale">A investigação fica neste navegador. Descarregue os dois ficheiros Markdown para guardar uma cópia.</p>
+  <p data-t="note_locale">A investigação fica neste navegador. Descarregue os dois ficheiros para guardar uma cópia.</p>
   <p id="etat-note" role="status"></p>
   <button id="sauver-note" data-t="sauver_note">Guardar nota</button>
   <button id="fermer-note" data-t="fermer_note">Fechar</button>
@@ -97,7 +110,7 @@
 <dialog id="dialog-suivi" aria-labelledby="titre-suivi">
   <h2 id="titre-suivi" data-t="fichiers_suivi">Ficheiros de investigação</h2>
   <p id="centre-suivi"></p>
-  <p data-t="suivi_aide">Descarregue os ficheiros Markdown desta pessoa central. A importação lê uma cópia.</p>
+  <p data-t="suivi_aide">Descarregue os ficheiros desta pessoa central. A importação lê uma cópia.</p>
   <button id="reprendre-suivi" data-t="suivi_reprendre" hidden>Recuperar a investigação do GEDCOM anterior</button>
   <button id="exporter-fiches" data-t="fiches_exporter">Descarregar fichas</button>
   <button id="imprimer-suivi" data-t="imprimer_suivi">Imprimir o caderno de investigação</button>
@@ -105,8 +118,8 @@
   <details id="importer-suivi">
     <summary data-t="suivi_importer">Importar os dois ficheiros</summary>
     <p data-t="suivi_import_aide">Escolha os ficheiros da pessoa central indicada. Se não tiverem identificadores AncestorScope, confirme os números Sosa.</p>
-    <label><span data-t="fiches_fichier">Fichas Markdown</span> <input id="fichier-fiches" type="file" accept=".md,text/markdown,text/plain"></label>
-    <label><span data-t="statuts_fichier">Prioridades e estados Markdown</span> <input id="fichier-statuts" type="file" accept=".md,text/markdown,text/plain"></label>
+    <label><span data-t="fiches_fichier">Fichas</span> <input id="fichier-fiches" type="file" accept=".md,text/markdown,text/plain"></label>
+    <label><span data-t="statuts_fichier">Prioridades e estados</span> <input id="fichier-statuts" type="file" accept=".md,text/markdown,text/plain"></label>
     <button id="confirmer-suivi" data-t="suivi_importer">Importar os dois ficheiros</button>
   </details>
   <p id="etat-suivi" role="status"></p>
@@ -126,6 +139,6 @@
 </section>
 </main>
 <section id="carnet-impression" hidden></section>
-<script src="../app.js?v=medias-web-4" type="module"></script>
+<script src="../app.js?v=carnet-1" type="module"></script>
 </body>
 </html>

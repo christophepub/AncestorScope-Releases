@@ -16,7 +16,7 @@
   const outilsLocaux = document.createElement("div");
   if (CommandesV3) controle.append(outilsLocaux);
   controle.hidden = true;
-  if (EditionV3?.lectureSeule) controle.querySelector("button").hidden = true;
+  if (EditionV3?.lectureSeule || EditionV3?.web) controle.querySelector("button").hidden = true;
   document.body.append(controle);
 
   const boite = document.createElement("dialog");
@@ -77,6 +77,8 @@
         a.positions[numero] !== personne) return null;
     return {personne, centre, numero, nom: nomDe(N[rang]), nomCentre: nomDe(N[rangCentre])};
   }
+
+  boite.querySelector("#v3-lecture").hidden = !EditionV3?.lectureSeule;
 
   function traduireV3() {
     const etiquettes = {
@@ -352,7 +354,8 @@
     bouton.type = "button";
     bouton.id = "v3-ouvrir-fiche";
     bouton.onclick = () => afficher(s, bouton);
-    carte.append(bouton);
+    // L'action principale passe avant l'enregistrement et la mise à jour du fichier.
+    carte.insertBefore(bouton, controle);
     if (EditionV3?.lectureSeule) {
       const dossiers = (carnet.index.retour.get(liaison(s).personne) ?? [])
         .filter(l => l.role === "personnes").map(l => carnet.index.objets.get(l.id));

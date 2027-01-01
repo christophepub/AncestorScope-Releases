@@ -77,7 +77,7 @@ async function moduleEmbarque(nom) {
         app, 'const base = new URL(racine, new URL("./", location.href).href).href;',
         'const base = "https://ancestorscope.invalid/";',
     )
-    app = remplacer(app, 'await (await fetch(base + "textes.json?v=medias-web-3")).json()', json.dumps(textes, ensure_ascii=False))
+    app = remplacer(app, 'await (await fetch(base + "textes.json?v=carnet-1")).json()', json.dumps(textes, ensure_ascii=False))
     app = remplacer(
         app, 'const source = await (await fetch(base + "worker.js", { cache: "no-cache" })).text();',
         'const chargeur = document.getElementById("moteur-local");\n'

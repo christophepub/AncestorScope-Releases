@@ -116,7 +116,13 @@ const CommandesV3 = (() => {
         }, etat), fichier, aide, etat);
       return;
     }
-    parent.replaceChildren(element("p", EditionV3.nom), element("small", EditionV3.dossier ?? ""),
+    if (EditionV3.web) {
+      const lire = () => appel("lecture").then(ouvrir).catch(() => { etat.textContent = t.erreur; });
+      // Le relais n'écoute le disque qu'après son chargement : une demande plus tôt serait perdue.
+      if (document.readyState === "complete") lire();
+      else addEventListener("load", () => setTimeout(lire), {once: true});
+      parent.replaceChildren(aide, etat);
+    } else parent.replaceChildren(element("p", EditionV3.nom), element("small", EditionV3.dossier ?? ""),
       bouton(t.ouvrir, async () => ouvrir(await appel("lecture")), etat),
       bouton(t.exporter, async () => {
         const {contenu} = await appel("export");
@@ -277,8 +283,8 @@ const CommandesV3 = (() => {
       function editeur(initial = {}) {
         const type = document.createElement("select");
         type.setAttribute("aria-label", t.typeObjet);
-        for (const k of ["enquete", "relation", "noteSimple"]) type.add(new Option(t[k], k === "noteSimple" ? "note" : k));
-        type.value = initial.type ?? "enquete";
+        for (const k of ["noteSimple", "enquete", "relation"]) type.add(new Option(t[k], k === "noteSimple" ? "note" : k));
+        type.value = initial.type ?? "note";
         type.disabled = Boolean(initial.id);
         const titre = document.createElement("input");
         titre.setAttribute("aria-label", t.titreObjet);
@@ -314,7 +320,18 @@ const CommandesV3 = (() => {
         };
         filtrer();
         const preview = element("div");
-        formulaire.replaceChildren(type, titre, texte, mot, selection, bouton(t.previsualiser, async () => {
+        const champ = (libelle, controle) => {
+          const l = element("label", libelle);
+          l.append(controle);
+          return l;
+        };
+        // La personne de la fiche est déjà associée : la liste ne s'ouvre que si on la demande.
+        const associees = element("details");
+        associees.append(element("summary", t.personnes), champ(t.rechercherPersonne, mot), selection);
+        associees.open = type.value === "relation";
+        type.onchange = () => { associees.open = type.value === "relation"; };
+        formulaire.className = "v3-formulaire";
+        formulaire.replaceChildren(champ(t.typeObjet, type), champ(t.titreObjet, titre), champ(t.note, texte), associees, bouton(t.previsualiser, async () => {
           const proposition = {id: initial.id, revision: initial.revision, personne, type: type.value,
                                titre: titre.value, texte: texte.value, sujets: [...cibles]};
           preview.replaceChildren(element("p", [proposition.titre,
@@ -329,6 +346,7 @@ const CommandesV3 = (() => {
       }
 
       const commandes = element("div");
+      commandes.className = "v3-commandes";
       commandes.append(bouton(t.nouvelObjet, async () => editeur(), etat));
       for (const objet of donnees.objets) commandes.append(bouton(objet.titre, async () => editeur(objet), etat));
       const choisirNote = document.createElement("input");

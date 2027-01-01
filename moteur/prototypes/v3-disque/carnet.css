@@ -2,7 +2,7 @@
 #v3-controle[hidden], #v3-controle [hidden] { display: none }
 #v3-import-etat { max-width: 20rem; color: #a9bdce; font-size: .86rem }
 #v3-import-etat:empty { display: none }
-#v3-ouvrir-fiche { display: block; min-height: 36px; margin-top: .65rem }
+#v3-ouvrir-fiche { display: block; width: 100%; min-height: 40px; margin-block: .65rem; font-weight: 700; color: #04102a; background: #6fe3ff }
 #v3-carnet, #v3-carnet * { box-sizing: border-box }
 #v3-carnet {
   color-scheme: dark;
@@ -17,7 +17,7 @@
   border-radius: .7rem;
   color: #a9bdce;
   font-family: "Avenir Next", -apple-system, sans-serif;
-  background: rgb(4 16 42 / 78%);
+  background: rgb(4 16 42 / 97%);
   backdrop-filter: blur(3px);
   box-shadow: 0 1rem 4rem rgb(0 0 0 / 47%);
 }
@@ -59,6 +59,15 @@
   #v3-carnet header { padding-inline: .75rem }
   #v3-contenu { padding: .75rem }
 }
+.v3-commandes { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem }
+.v3-formulaire:not(:empty) { display: grid; gap: .75rem; padding: .9rem; margin-bottom: .75rem; border: 1px solid rgb(111 227 255 / 25%); border-radius: .5rem }
+.v3-formulaire label { display: grid; gap: .3rem; color: #8fb4cc; font-size: .88rem }
+#v3-carnet :is(input:not([type="checkbox"], [type="file"]), textarea, .v3-formulaire select) {
+  width: 100%; max-width: 100%; min-height: 2.5rem; padding: .45rem .6rem; font: inherit; font-size: 1rem;
+  color: #e3edf5; background: #04102a; border: 1px solid rgb(111 227 255 / 36%); border-radius: .4rem }
+#v3-carnet textarea { min-height: 8rem; resize: vertical }
+#v3-carnet select[multiple] { margin-top: .5rem; font-size: .88rem }
+.v3-formulaire summary { color: #6fe3ff; cursor: pointer; margin-bottom: .4rem }
 #v3-galerie button { display: inline-flex; align-items: center; gap: .5rem }
 #v3-galerie img { width: 2.5rem; height: 2.5rem; object-fit: contain }
 #v3-document img { display: block; max-width: 100%; min-width: 64px; max-height: 45vh; object-fit: contain }

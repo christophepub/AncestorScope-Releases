@@ -22,16 +22,12 @@
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="AncestorScope — Interactive ancestor wheel with a fictional family tree">
-<link rel="stylesheet" href="../app.css?v=medias-web-3">
+<link rel="stylesheet" href="../app.css?v=carnet-1">
 <link rel="icon" type="image/png" sizes="128x128" href="../logo.png">
 </head>
 <body>
 <header>
   <span class="marque"><img src="../logo.png" alt="" width="32" height="32">AncestorScope</span>
-  <div class="connexion-carnet">
-    <button id="dossier-v3" data-t="dossier_v3" aria-describedby="aide-connexion-carnet" hidden disabled>Connect an existing research notebook</button>
-    <small id="aide-connexion-carnet" data-t="dossier_v3_aide">After loading your GEDCOM, open the Markdown notebook to create it in this browser.</small>
-  </div>
   <select id="langue" aria-label="Langue / Language" disabled></select>
 </header>
 <main>
@@ -41,10 +37,7 @@
   <div class="actions">
     <button id="ouvrir-fichier" class="principal" data-t="ouvrir" disabled>Open my GEDCOM</button>
     <input id="fichier" type="file" accept=".ged,.gedcom" hidden disabled>
-    <button id="restaurer-v3" data-t="restaurer_v3" disabled>Reopen a Markdown notebook</button>
     <input id="archive-v3" type="file" accept=".json,.zip,application/json,application/zip" hidden>
-    <button id="dossier-v3-changer" data-t="dossier_v3_changer" hidden disabled>Change folder</button>
-    <button id="notes-dossier-v3" data-t="notes_dossier_v3" hidden disabled>All notes</button>
     <button id="demo" data-t="demo" disabled>Try a fictional tree</button>
   </div>
   <div id="memoire-locale" hidden>
@@ -66,12 +59,32 @@
   <ul id="resultats"></ul>
 </section>
 <div class="outils-disque">
+  <button id="accueil" data-t="accueil">← Home · open a GEDCOM</button>
+  <button id="mon-carnet" data-t="mon_carnet" hidden disabled>My research notebook</button>
   <button id="enregistrer" data-t="enregistrer" hidden>Save the disc (HTML)</button>
   <button id="ouvrir-suivi" data-t="fichiers_suivi" hidden>Research files</button>
-  <button id="activer-v3" data-t="activer_v3" hidden>Open the Markdown notebook</button>
 </div>
-<button id="accueil" data-t="accueil">← Home · open a GEDCOM</button>
 <iframe id="vue" src="../vue.html?v=medias-web-2" sandbox="allow-scripts allow-downloads allow-modals allow-popups" title="Disque / Disc"></iframe>
+<dialog id="dialog-carnet" aria-labelledby="titre-carnet">
+  <h2 id="titre-carnet" data-t="mon_carnet">My research notebook</h2>
+  <p id="etat-carnet" role="status"></p>
+  <div class="choix-carnet">
+    <button id="activer-v3" class="principal" data-t="activer_v3">Create a notebook</button>
+    <button id="restaurer-v3" data-t="restaurer_v3">Open an existing notebook</button>
+    <button id="notes-dossier-v3" data-t="notes_dossier_v3" hidden disabled>All notes</button>
+  </div>
+  <details id="carnet-avance" hidden>
+    <summary data-t="carnet_avance">Advanced options</summary>
+    <button id="dossier-v3" data-t="dossier_v3" disabled>Use an existing notes folder (Obsidian, etc.)</button>
+    <button id="dossier-v3-changer" data-t="dossier_v3_changer" hidden disabled>Change folder</button>
+    <p data-t="dossier_v3_aide">The folder must contain a notebook saved by AncestorScope.</p>
+  </details>
+  <details>
+    <summary data-t="carnet_aide_titre">Help</summary>
+    <p data-t="carnet_aide">The notebook keeps your notes and files, person by person. Nothing is sent to our servers. To keep it, choose “Save my notebook” on a person’s card: you get a carnet-ancestorscope.zip file, to reopen with “Open an existing notebook”.</p>
+  </details>
+  <button id="fermer-carnet" data-t="fermer_note">Close</button>
+</dialog>
 <dialog id="index-dossier-v3" aria-labelledby="titre-index-dossier-v3">
   <h2 id="titre-index-dossier-v3" data-t="notes_dossier_v3">All notes</h2>
   <button id="fermer-index-dossier-v3" data-t="fermer_note">Close</button>
@@ -89,7 +102,7 @@
     <textarea id="texte-note" rows="3" readonly></textarea></div>
   <label><input id="note-priorite" type="checkbox"> <span data-t="priorite">Priority research</span></label>
   <div id="champs-note"></div>
-  <p data-t="note_locale">Research stays in this browser. Download both Markdown files to keep a copy.</p>
+  <p data-t="note_locale">Research stays in this browser. Download both files to keep a copy.</p>
   <p id="etat-note" role="status"></p>
   <button id="sauver-note" data-t="sauver_note">Save note</button>
   <button id="fermer-note" data-t="fermer_note">Close</button>
@@ -97,7 +110,7 @@
 <dialog id="dialog-suivi" aria-labelledby="titre-suivi">
   <h2 id="titre-suivi" data-t="fichiers_suivi">Research files</h2>
   <p id="centre-suivi"></p>
-  <p data-t="suivi_aide">Download the Markdown files for this centre. Imports read a copy of your files.</p>
+  <p data-t="suivi_aide">Download the files for this centre. Imports read a copy of your files.</p>
   <button id="reprendre-suivi" data-t="suivi_reprendre" hidden>Recover research from the previous GEDCOM</button>
   <button id="exporter-fiches" data-t="fiches_exporter">Download research cards</button>
   <button id="imprimer-suivi" data-t="imprimer_suivi">Print research notebook</button>
@@ -105,8 +118,8 @@
   <details id="importer-suivi">
     <summary data-t="suivi_importer">Import both files</summary>
     <p data-t="suivi_import_aide">Choose the two files for the displayed centre. For files without AncestorScope identifiers, check that the Sosa numbers match this GEDCOM.</p>
-    <label><span data-t="fiches_fichier">Markdown research cards</span> <input id="fichier-fiches" type="file" accept=".md,text/markdown,text/plain"></label>
-    <label><span data-t="statuts_fichier">Markdown priorities and statuses</span> <input id="fichier-statuts" type="file" accept=".md,text/markdown,text/plain"></label>
+    <label><span data-t="fiches_fichier">Research cards</span> <input id="fichier-fiches" type="file" accept=".md,text/markdown,text/plain"></label>
+    <label><span data-t="statuts_fichier">Priorities and statuses</span> <input id="fichier-statuts" type="file" accept=".md,text/markdown,text/plain"></label>
     <button id="confirmer-suivi" data-t="suivi_importer">Import both files</button>
   </details>
   <p id="etat-suivi" role="status"></p>
@@ -126,6 +139,6 @@
 </section>
 </main>
 <section id="carnet-impression" hidden></section>
-<script src="../app.js?v=medias-web-4" type="module"></script>
+<script src="../app.js?v=carnet-1" type="module"></script>
 </body>
 </html>

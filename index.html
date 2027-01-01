@@ -22,16 +22,12 @@
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="AncestorScope — Interactive ancestor wheel with a fictional family tree">
-<link rel="stylesheet" href="app.css?v=medias-web-3">
+<link rel="stylesheet" href="app.css?v=carnet-1">
 <link rel="icon" type="image/png" sizes="128x128" href="logo.png">
 </head>
 <body>
 <header>
   <span class="marque"><img src="logo.png" alt="" width="32" height="32">AncestorScope</span>
-  <div class="connexion-carnet">
-    <button id="dossier-v3" data-t="dossier_v3" aria-describedby="aide-connexion-carnet" hidden disabled></button>
-    <small id="aide-connexion-carnet" data-t="dossier_v3_aide"></small>
-  </div>
   <select id="langue" aria-label="Langue / Language" disabled></select>
 </header>
 <main>
@@ -41,10 +37,7 @@
   <div class="actions">
     <button id="ouvrir-fichier" class="principal" data-t="ouvrir" disabled>Ouvrir mon GEDCOM</button>
     <input id="fichier" type="file" accept=".ged,.gedcom" hidden disabled>
-    <button id="restaurer-v3" data-t="restaurer_v3" disabled>Rouvrir un carnet Markdown</button>
     <input id="archive-v3" type="file" accept=".json,.zip,application/json,application/zip" hidden>
-    <button id="dossier-v3-changer" data-t="dossier_v3_changer" hidden disabled></button>
-    <button id="notes-dossier-v3" data-t="notes_dossier_v3" hidden disabled></button>
     <button id="demo" data-t="demo" disabled>Essayer avec un arbre fictif</button>
   </div>
   <div id="memoire-locale" hidden>
@@ -66,12 +59,32 @@
   <ul id="resultats"></ul>
 </section>
 <div class="outils-disque">
+  <button id="accueil" data-t="accueil">← Accueil</button>
+  <button id="mon-carnet" data-t="mon_carnet" hidden disabled></button>
   <button id="enregistrer" data-t="enregistrer" hidden></button>
   <button id="ouvrir-suivi" data-t="fichiers_suivi" hidden></button>
-  <button id="activer-v3" data-t="activer_v3" hidden></button>
 </div>
-<button id="accueil" data-t="accueil">← Accueil</button>
 <iframe id="vue" src="vue.html?v=medias-web-2" sandbox="allow-scripts allow-downloads allow-modals allow-popups" title="Disque / Disc"></iframe>
+<dialog id="dialog-carnet" aria-labelledby="titre-carnet">
+  <h2 id="titre-carnet" data-t="mon_carnet"></h2>
+  <p id="etat-carnet" role="status"></p>
+  <div class="choix-carnet">
+    <button id="activer-v3" class="principal" data-t="activer_v3"></button>
+    <button id="restaurer-v3" data-t="restaurer_v3"></button>
+    <button id="notes-dossier-v3" data-t="notes_dossier_v3" hidden disabled></button>
+  </div>
+  <details id="carnet-avance" hidden>
+    <summary data-t="carnet_avance"></summary>
+    <button id="dossier-v3" data-t="dossier_v3" disabled></button>
+    <button id="dossier-v3-changer" data-t="dossier_v3_changer" hidden disabled></button>
+    <p data-t="dossier_v3_aide"></p>
+  </details>
+  <details>
+    <summary data-t="carnet_aide_titre"></summary>
+    <p data-t="carnet_aide"></p>
+  </details>
+  <button id="fermer-carnet" data-t="fermer_note"></button>
+</dialog>
 <dialog id="index-dossier-v3" aria-labelledby="titre-index-dossier-v3">
   <h2 id="titre-index-dossier-v3" data-t="notes_dossier_v3"></h2>
   <button id="fermer-index-dossier-v3" data-t="fermer_note"></button>
@@ -126,6 +139,6 @@
 </section>
 </main>
 <section id="carnet-impression" hidden></section>
-<script src="app.js?v=medias-web-4" type="module"></script>
+<script src="app.js?v=carnet-1" type="module"></script>
 </body>
 </html>
